@@ -7,6 +7,10 @@ class AnpService {
   final int? idKey;
   /// Tanggal menu dirilis; badge NEW tampil selama [newBadgeVisibleDays] hari.
   final DateTime? badgeNewSince;
+  /// Daftar role dari setting web (`TBL_MOBILE_MENU.ROLE_ACCESS`), dipisah koma.
+  final String? roleAccess;
+  /// True bila item ini diterima langsung dari API `list-user-menus` (bukan cache lama).
+  final bool fromServerMenu;
 
   const AnpService({
     this.image,
@@ -14,6 +18,8 @@ class AnpService {
     this.color,
     this.idKey,
     this.badgeNewSince,
+    this.roleAccess,
+    this.fromServerMenu = false,
   });
 
   static const int newBadgeVisibleDays = 30;

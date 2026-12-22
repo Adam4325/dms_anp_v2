@@ -1,3 +1,4 @@
+import 'package:dms_anp/src/services/mechanic_device_id.dart';
 import 'package:dms_anp/src/Color/hex_color.dart';
 import 'package:dms_anp/src/Helper/Provider.dart';
 import 'package:dms_anp/src/pages/FrmCloseVehicle.dart';
@@ -46,23 +47,26 @@ class _ViewListWoDetailMCNState extends State<ViewListWoDetailMCN> {
       if (data != null && data.length > 0) {
         method = "add-start-detail";
       }
-      var urlData =
-          "${GlobalData.baseUrl}api/maintenance/wo_mcn_start_stop.jsp?method=wo-mcn&act=" +
-              method +
-              "&wodwonumber=" +
-              wodwonumber +
-              "&loginname=" +
-              loginname +
-              "&userid=" +
-              userid +
-              "&mechanicid=" +
-              mechanicid;
-
-      var encoded = Uri.encodeFull(urlData);
-      Uri myUri = Uri.parse(encoded);
-      print(myUri);
-      var response =
-          await http.get(myUri, headers: {"Accept": "application/json"});
+      final imeiid = await readMechanicDeviceId();
+      if (!mounted) return null;
+      if (imeiid == null) {
+        await pr?.hide();
+        if (mounted) alert(context, 0, mechanicDeviceIdRequired, "error");
+        return null;
+      }
+      final response = await http.post(
+        Uri.parse("${GlobalData.baseUrl}api/maintenance/wo_mcn_start_stop_new.jsp"),
+        headers: {"Accept": "application/json"},
+        body: {
+          "method": "wo-mcn",
+          "act": method,
+          "wodwonumber": wodwonumber,
+          "loginname": loginname,
+          "userid": userid,
+          "mechanicid": mechanicid,
+          "imeiid": imeiid,
+        },
+      );
       setState(() {
         print(json.decode(response.body));
         status_code = json.decode(response.body)["status_code"].toString();
@@ -97,22 +101,26 @@ class _ViewListWoDetailMCNState extends State<ViewListWoDetailMCN> {
       await pr?.show();
     }
     try {
-      var urlData =
-          "${GlobalData.baseUrl}api/maintenance/wo_mcn_start_stop.jsp?method=wo-mcn&act=stop" +
-              "&wodwonumber=" +
-              wodwonumber +
-              "&loginname=" +
-              loginname +
-              "&userid=" +
-              userid +
-              "&mechanicid=" +
-              mechanicid;
-
-      var encoded = Uri.encodeFull(urlData);
-      Uri myUri = Uri.parse(encoded);
-      print(myUri);
-      var response =
-          await http.get(myUri, headers: {"Accept": "application/json"});
+      final imeiid = await readMechanicDeviceId();
+      if (!mounted) return null;
+      if (imeiid == null) {
+        await pr?.hide();
+        if (mounted) alert(context, 0, mechanicDeviceIdRequired, "error");
+        return null;
+      }
+      final response = await http.post(
+        Uri.parse("${GlobalData.baseUrl}api/maintenance/wo_mcn_start_stop_new.jsp"),
+        headers: {"Accept": "application/json"},
+        body: {
+          "method": "wo-mcn",
+          "act": "stop",
+          "wodwonumber": wodwonumber,
+          "loginname": loginname,
+          "userid": userid,
+          "mechanicid": mechanicid,
+          "imeiid": imeiid,
+        },
+      );
       setState(() {
         print(json.decode(response.body));
         status_code = json.decode(response.body)["status_code"].toString();
@@ -147,22 +155,26 @@ class _ViewListWoDetailMCNState extends State<ViewListWoDetailMCN> {
       await pr?.show();
     }
     try {
-      var urlData =
-          "${GlobalData.baseUrl}api/maintenance/wo_mcn_start_stop.jsp?method=wo-mcn&act=start" +
-              "&wodwonumber=" +
-              wodwonumber +
-              "&loginname=" +
-              loginname +
-              "&userid=" +
-              userid +
-              "&mechanicid=" +
-              mechanicid;
-
-      var encoded = Uri.encodeFull(urlData);
-      Uri myUri = Uri.parse(encoded);
-      print(myUri);
-      var response =
-          await http.get(myUri, headers: {"Accept": "application/json"});
+      final imeiid = await readMechanicDeviceId();
+      if (!mounted) return null;
+      if (imeiid == null) {
+        await pr?.hide();
+        if (mounted) alert(context, 0, mechanicDeviceIdRequired, "error");
+        return null;
+      }
+      final response = await http.post(
+        Uri.parse("${GlobalData.baseUrl}api/maintenance/wo_mcn_start_stop_new.jsp"),
+        headers: {"Accept": "application/json"},
+        body: {
+          "method": "wo-mcn",
+          "act": "start",
+          "wodwonumber": wodwonumber,
+          "loginname": loginname,
+          "userid": userid,
+          "mechanicid": mechanicid,
+          "imeiid": imeiid,
+        },
+      );
       setState(() {
         print(json.decode(response.body));
         status_code = json.decode(response.body)["status_code"].toString();
@@ -198,7 +210,7 @@ class _ViewListWoDetailMCNState extends State<ViewListWoDetailMCN> {
     }
     try {
       var urlData =
-          "${GlobalData.baseUrl}api/maintenance/wo_mcn_start_stop.jsp?method=wo-mcn&act=close-notes" +
+          "${GlobalData.baseUrl}api/maintenance/wo_mcn_start_stop_new.jsp?method=wo-mcn&act=close-notes" +
               "&wodwonumber=" +
               wodwonumber +
               "&loginname=" +
@@ -288,7 +300,7 @@ class _ViewListWoDetailMCNState extends State<ViewListWoDetailMCN> {
     pr?.style(
       message: 'Wait...',
       borderRadius: 10.0,
-      backgroundColor: Colors.white,
+      backgroundColor: const Color(0xFFFFFAF5),
       elevation: 10.0,
       insetAnimCurve: Curves.easeInOut,
       progress: 0.0,
@@ -308,7 +320,7 @@ class _ViewListWoDetailMCNState extends State<ViewListWoDetailMCN> {
       },
       child: Scaffold(
         key: globalScaffoldKey,
-        backgroundColor: Colors.white,
+        backgroundColor: const Color(0xFFFFFAF5),
         appBar: AppBar(
             backgroundColor: Color(0xFFFF1744),
             leading: IconButton(
@@ -418,7 +430,7 @@ class _ViewListWoDetailMCNState extends State<ViewListWoDetailMCN> {
                       },
                       style: ElevatedButton.styleFrom(
                           elevation: 0.0,
-                          backgroundColor: Colors.blue,
+                          backgroundColor: const Color(0xFFFF8C69),
                           padding:
                           EdgeInsets.symmetric(horizontal: 10, vertical: 10),
                           textStyle:
@@ -429,7 +441,7 @@ class _ViewListWoDetailMCNState extends State<ViewListWoDetailMCN> {
               );
             },
             style: ElevatedButton.styleFrom(
-              backgroundColor: Colors.blue,
+              backgroundColor: const Color(0xFFFF8C69),
               foregroundColor: Colors.white,
               elevation: 5,
             ),
@@ -444,7 +456,7 @@ class _ViewListWoDetailMCNState extends State<ViewListWoDetailMCN> {
         margin: const EdgeInsets.only(left: 16, right: 16, bottom: 10),
         height: 100.0,
         decoration: new BoxDecoration(
-            border: Border.all(color: Colors.blueAccent),
+            border: Border.all(color: const Color(0xFFFF8C69)),
             gradient: LinearGradient(
               begin: Alignment.topCenter,
               end: Alignment.bottomCenter,
@@ -549,7 +561,7 @@ class _ViewListWoDetailMCNState extends State<ViewListWoDetailMCN> {
                               },
                               style: ElevatedButton.styleFrom(
                                   elevation: 0.0,
-                                  backgroundColor: Colors.blue,
+                                  backgroundColor: const Color(0xFFFF8C69),
                                   padding: EdgeInsets.symmetric(
                                       horizontal: 10, vertical: 10),
                                   textStyle: TextStyle(
@@ -562,7 +574,7 @@ class _ViewListWoDetailMCNState extends State<ViewListWoDetailMCN> {
                     },
                     style: ElevatedButton.styleFrom(
                         elevation: 0.0,
-                        backgroundColor: Colors.blue,
+                        backgroundColor: const Color(0xFFFF8C69),
                         padding:
                             EdgeInsets.symmetric(horizontal: 5, vertical: 0),
                         textStyle: TextStyle(
@@ -638,12 +650,12 @@ class _ViewListWoDetailMCNState extends State<ViewListWoDetailMCN> {
                             overflow: TextOverflow.ellipsis,
                             maxLines: 1,
                             softWrap: false,
-                            style: TextStyle(color: Colors.blue, fontSize: 13)),
+                            style: TextStyle(color: const Color(0xFFFF8C69), fontSize: 13)),
                         Text("STOP TIME : ${stopDate}",
                             overflow: TextOverflow.ellipsis,
                             maxLines: 1,
                             softWrap: false,
-                            style: TextStyle(color: Colors.blue, fontSize: 13)),
+                            style: TextStyle(color: const Color(0xFFFF8C69), fontSize: 13)),
                         Text("Note : ${item['notes']}",
                             overflow: TextOverflow.ellipsis,
                             maxLines: 1,
@@ -739,7 +751,7 @@ class _ViewListWoDetailMCNState extends State<ViewListWoDetailMCN> {
                               },
                               style: ElevatedButton.styleFrom(
                                   elevation: 0.0,
-                                  backgroundColor: Colors.blue,
+                                  backgroundColor: const Color(0xFFFF8C69),
                                   padding: EdgeInsets.symmetric(
                                       horizontal: 10, vertical: 0),
                                   textStyle: TextStyle(
@@ -837,7 +849,7 @@ class _ViewListWoDetailMCNState extends State<ViewListWoDetailMCN> {
                   //             },
                   //             style: ElevatedButton.styleFrom(
                   //                 elevation: 0.0,
-                  //                 backgroundColor: Colors.blue,
+                  //                 backgroundColor: const Color(0xFFFF8C69),
                   //                 padding: EdgeInsets.symmetric(
                   //                     horizontal: 10, vertical: 10),
                   //                 textStyle: TextStyle(

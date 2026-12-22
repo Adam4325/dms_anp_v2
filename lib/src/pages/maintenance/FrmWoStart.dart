@@ -387,7 +387,7 @@ class _FrmWoStartState extends State<FrmWoStart> {
     pr?.style(
       message: 'Wait...',
       borderRadius: 10.0,
-      backgroundColor: Colors.white,
+      backgroundColor: const Color(0xFFFFFAF5),
       elevation: 10.0,
       insetAnimCurve: Curves.easeInOut,
       progress: 0.0,
@@ -398,11 +398,13 @@ class _FrmWoStartState extends State<FrmWoStart> {
           color: Colors.black, fontSize: 19.0, fontWeight: FontWeight.w600),
     );
     return new Scaffold(
-      backgroundColor: Colors.grey,
+      backgroundColor: const Color(0xFFFFFAF5),
       appBar: AppBar(
-          backgroundColor: Colors.blueAccent,
+          backgroundColor: const Color(0xFFFF8C69),
+          foregroundColor: Colors.white,
+          elevation: 2,
           leading: IconButton(
-            icon: Icon(Icons.arrow_back),
+            icon: const Icon(Icons.arrow_back, color: Colors.white),
             iconSize: 20.0,
             onPressed: () {
               _goBack(context);
@@ -411,11 +413,11 @@ class _FrmWoStartState extends State<FrmWoStart> {
           //backgroundColor: Colors.transparent,
           //elevation: 0.0,
           centerTitle: true,
-          title: Text('Form Worked Order')),
+          title: const Text('Form Worked Order', style: TextStyle(color: Colors.white, fontWeight: FontWeight.w600, fontSize: 18))),
       body: Container(
         key: globalScaffoldKey,
         constraints: BoxConstraints.expand(),
-        color: HexColor("#f0eff4"),
+        color: const Color(0xFFFFFAF5),
         child: Stack(
           children: <Widget>[
             _getContent(context),
@@ -427,15 +429,17 @@ class _FrmWoStartState extends State<FrmWoStart> {
 
   Widget _getContent(BuildContext context) {
     return Container(
-      padding: EdgeInsets.fromLTRB(10.0, 10.0, 10.0, 0.0),
+      padding: const EdgeInsets.fromLTRB(16, 16, 16, 0),
       child: ListView(
         children: <Widget>[
           Container(
             child: Card(
-              elevation: 0.0,
-              shadowColor: Color(0x802196F3),
+              elevation: 2.0,
+              color: const Color(0xFFFFF8F0),
+              shadowColor: const Color(0x20FF8C69),
               shape: RoundedRectangleBorder(
-                  borderRadius: BorderRadius.circular(15.0)),
+                  borderRadius: BorderRadius.circular(16.0),
+                  side: const BorderSide(color: Color(0x73FFB347))),
               clipBehavior: Clip.antiAlias,
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
@@ -471,7 +475,7 @@ class _FrmWoStartState extends State<FrmWoStart> {
                       decoration: new InputDecoration(
                         fillColor: Colors.black12,
                         filled: true,
-                        border: OutlineInputBorder(),
+                        border: const OutlineInputBorder(borderRadius: BorderRadius.all(Radius.circular(12)), borderSide: BorderSide(color: Color(0x73FFB347))),
                         isDense: true,
                         contentPadding: EdgeInsets.only(
                             left: 5, bottom: 5, top: 5, right: 5),
@@ -494,7 +498,7 @@ class _FrmWoStartState extends State<FrmWoStart> {
                       decoration: new InputDecoration(
                         fillColor: Colors.black12,
                         filled: true,
-                        border: OutlineInputBorder(),
+                        border: const OutlineInputBorder(borderRadius: BorderRadius.all(Radius.circular(12)), borderSide: BorderSide(color: Color(0x73FFB347))),
                         isDense: true,
                         contentPadding: EdgeInsets.only(
                             left: 5, bottom: 5, top: 5, right: 5),
@@ -521,7 +525,7 @@ class _FrmWoStartState extends State<FrmWoStart> {
                       decoration: new InputDecoration(
                         fillColor: Colors.black12,
                         filled: true,
-                        border: OutlineInputBorder(),
+                        border: const OutlineInputBorder(borderRadius: BorderRadius.all(Radius.circular(12)), borderSide: BorderSide(color: Color(0x73FFB347))),
                         //labelText: 'Hello input here',
                         isDense: true,
                         contentPadding: EdgeInsets.only(
@@ -549,7 +553,7 @@ class _FrmWoStartState extends State<FrmWoStart> {
                       decoration: new InputDecoration(
                         fillColor: Colors.black12,
                         filled: true,
-                        border: OutlineInputBorder(),
+                        border: const OutlineInputBorder(borderRadius: BorderRadius.all(Radius.circular(12)), borderSide: BorderSide(color: Color(0x73FFB347))),
                         //labelText: 'Hello input here',
                         isDense: true,
                         contentPadding: EdgeInsets.only(
@@ -576,7 +580,7 @@ class _FrmWoStartState extends State<FrmWoStart> {
                       decoration: new InputDecoration(
                         fillColor: Colors.black12,
                         filled: true,
-                        border: OutlineInputBorder(),
+                        border: const OutlineInputBorder(borderRadius: BorderRadius.all(Radius.circular(12)), borderSide: BorderSide(color: Color(0x73FFB347))),
                         //labelText: 'Hello input here',
                         isDense: true,
                         contentPadding: EdgeInsets.only(
@@ -599,7 +603,7 @@ class _FrmWoStartState extends State<FrmWoStart> {
                       keyboardType: TextInputType.number,
                       decoration: new InputDecoration(
                         //fillColor: Colors.black12, filled: true,
-                        border: OutlineInputBorder(),
+                        border: const OutlineInputBorder(borderRadius: BorderRadius.all(Radius.circular(12)), borderSide: BorderSide(color: Color(0x73FFB347))),
                         //labelText: 'Hello input here',
                         isDense: true,
                         contentPadding: EdgeInsets.only(
@@ -622,7 +626,7 @@ class _FrmWoStartState extends State<FrmWoStart> {
                       //keyboardType: TextInputType.number,
                       decoration: new InputDecoration(
                         //fillColor: Colors.black12, filled: true,
-                        border: OutlineInputBorder(),
+                        border: const OutlineInputBorder(borderRadius: BorderRadius.all(Radius.circular(12)), borderSide: BorderSide(color: Color(0x73FFB347))),
                         //labelText: 'Hello input here',
                         isDense: true,
                         contentPadding: EdgeInsets.only(
@@ -748,7 +752,7 @@ class _FrmWoStartState extends State<FrmWoStart> {
                                     },
                                     style: ElevatedButton.styleFrom(
                                         elevation: 0.0,
-                                        backgroundColor: Colors.blue,
+                                        backgroundColor: const Color(0xFFFF8C69),
                                         padding: EdgeInsets.symmetric(
                                             horizontal: 10, vertical: 0),
                                         textStyle: TextStyle(

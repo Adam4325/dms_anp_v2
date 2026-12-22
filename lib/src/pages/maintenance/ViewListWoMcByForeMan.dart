@@ -1,3 +1,4 @@
+import 'package:dms_anp/src/services/mechanic_device_id.dart';
 import 'package:dms_anp/src/Helper/Provider.dart';
 import 'package:dms_anp/src/pages/ListInventoryMaint.dart';
 import 'package:dms_anp/src/pages/ViewDashboard.dart';
@@ -109,10 +110,10 @@ class _ViewListWoMcByForeManState extends State<ViewListWoMcByForeMan> {
                   borderRadius: BorderRadius.circular(16)),
               title: Row(
                 children: [
-                  Icon(Icons.info_outline, color: Colors.orange.shade600),
+                  Icon(Icons.info_outline, color: const Color(0xFFFF8C69)),
                   SizedBox(width: 8),
                   Text('Information',
-                      style: TextStyle(color: Colors.orange.shade800)),
+                      style: TextStyle(color: const Color(0xFFE07B39))),
                 ],
               ),
               content: Text("Start Worked Order " + wonumber + "?"),
@@ -186,9 +187,10 @@ class _ViewListWoMcByForeManState extends State<ViewListWoMcByForeMan> {
       },
       child: Scaffold(
         key: globalScaffoldKey,
-        backgroundColor: Theme.of(context).colorScheme.onPrimary,
+        backgroundColor: const Color(0xFFFFFAF5),
         appBar: AppBar(
-            backgroundColor: Colors.orange.shade700,
+            backgroundColor: const Color(0xFFFF8C69),
+            foregroundColor: Colors.white,
             elevation: 2,
             leading: IconButton(
               icon: Icon(Icons.arrow_back, color: Colors.white),
@@ -207,7 +209,7 @@ class _ViewListWoMcByForeManState extends State<ViewListWoMcByForeMan> {
           key: globalScaffoldKey2,
           margin: const EdgeInsets.only(top: 5.0),
           constraints: BoxConstraints.expand(),
-          color: Theme.of(context).colorScheme.onPrimary,
+          color: const Color(0xFFFFFAF5),
           child: Stack(
             children: <Widget>[
               _buildListView(context)
@@ -221,7 +223,7 @@ class _ViewListWoMcByForeManState extends State<ViewListWoMcByForeMan> {
   TextEditingController txtSearch = new TextEditingController();
   Widget _buildListView(BuildContext context) {
     return RefreshIndicator(
-      color: Colors.orange.shade600,
+      color: const Color(0xFFFF8C69),
       onRefresh: () =>
           getJSONData(), // dipanggil tanpa search saat pull to refresh
       child: ListView(
@@ -264,7 +266,7 @@ class _ViewListWoMcByForeManState extends State<ViewListWoMcByForeMan> {
 
   Widget _buildListViewOLd(BuildContext context) {
     return RefreshIndicator(
-        color: Colors.orange.shade600,
+        color: const Color(0xFFFF8C69),
         onRefresh: getJSONData,
         child: ListView.builder(
             padding: const EdgeInsets.all(16.0),
@@ -447,7 +449,7 @@ class _ViewListWoMcByForeManState extends State<ViewListWoMcByForeMan> {
             gradient: LinearGradient(
               begin: Alignment.topCenter,
               end: Alignment.bottomCenter,
-              colors: [Colors.orange.shade50, Colors.orange.shade50],
+              colors: [const Color(0xFFFFF4E6), const Color(0xFFFFF4E6)],
             ),
             borderRadius: BorderRadius.all(Radius.circular(15.0))),
         child: Column(
@@ -458,7 +460,7 @@ class _ViewListWoMcByForeManState extends State<ViewListWoMcByForeMan> {
                   gradient: LinearGradient(
                     begin: Alignment.topCenter,
                     end: Alignment.bottomCenter,
-                    colors: [Colors.orange.shade600, Colors.orange.shade700],
+                    colors: [const Color(0xFFFF8C69), const Color(0xFFE07B39)],
                   ),
                   borderRadius: BorderRadius.only(
                       topLeft: Radius.circular(15.0),
@@ -505,14 +507,14 @@ class _ViewListWoMcByForeManState extends State<ViewListWoMcByForeMan> {
                             maxLines: 1,
                             softWrap: false,
                             style: TextStyle(
-                                color: Colors.orange.shade700, fontSize: 12)),
+                                color: const Color(0xFFE07B39), fontSize: 12)),
                         Text(
                             "WOD END TIME : ${item['wodenddatetime']?.toString() ?? '-'}",
                             overflow: TextOverflow.ellipsis,
                             maxLines: 1,
                             softWrap: false,
                             style: TextStyle(
-                                color: Colors.orange.shade700, fontSize: 12)),
+                                color: const Color(0xFFE07B39), fontSize: 12)),
                         Text(
                             "WOD NOTES : ${item['wodnotes']?.toString() ?? '-'}",
                             overflow: TextOverflow.ellipsis,
@@ -553,41 +555,52 @@ class _ViewListWoMcByForeManState extends State<ViewListWoMcByForeMan> {
       String id_detail,
       String tblname) async {
     try {
-      //notes="TEST";
-      EasyLoading.show();
-      var a = await updatePosition("IM");
-      SharedPreferences prefs = await SharedPreferences.getInstance();
-      var userid = prefs.getString("username") ?? "";
-      var mechanic_id = prefs.getString("mechanicid") ?? "";
-      var urlBase = "";
-      String lat = userLocation?.latitude?.toString() ?? "";
-      String lon = userLocation?.longitude?.toString() ?? "";
-      print(geo_id_area);
-      print(geofence_name);
-      //print("id_detail ${id_detail} , tblname ${tblname}");
-      if (int.tryParse(id_detail) != null &&
-          int.parse(id_detail) <= 0 &&
-          tblname == 'HEADER') {
-        urlBase =
-            "${GlobalData.baseUrl}api/maintenance/sr/create_or_update_mcn.jsp?method=create-start-stop-v2&wonumber=${wonumber}&srnumber=${srnumber}&event_name=${event_name}&mechanic_id=${mechanic_id}&notes=${notes}&mcid=${mechanicID}&userid=${userid.toUpperCase()}&lat=${lat}&lon=${lon}&geo_nm=${geofence_name}&geo_id=${geo_id_area}";
-      } else if (int.tryParse(id_detail) != null &&
-          int.parse(id_detail) > 0 &&
-          tblname == 'DETAIL') {
-        urlBase =
-            "${GlobalData.baseUrl}api/maintenance/sr/create_or_update_mcn.jsp?method=create-start-stop-detail-v2&id_detail=${id_detail}&tblname=${tblname}&wonumber=${wonumber}&srnumber=${srnumber}&event_name=${event_name}&mechanic_id=${mechanic_id}&notes=${notes}&mcid=${mechanicID}&userid=${userid.toUpperCase()}&lat=${lat}&lon=${lon}&geo_nm=${geofence_name}&geo_id=${geo_id_area}";
-      } else if (int.tryParse(id_detail) != null &&
-          int.parse(id_detail) <= 0 &&
-          tblname == 'DETAIL') {
-        urlBase =
-            "${GlobalData.baseUrl}api/maintenance/sr/create_or_update_mcn.jsp?method=ccreate-start-stop-detail-mc-tambahan-v2&id_detail=${id_detail}&tblname=${tblname}&wonumber=${wonumber}&srnumber=${srnumber}&event_name=${event_name}&mechanic_id=${mechanic_id}&notes=${notes}&mcid=${mechanicID}&userid=${userid.toUpperCase()}&lat=${lat}&lon=${lon}&geo_nm=${geofence_name}&geo_id=${geo_id_area}";
+      final imeiid = await readMechanicDeviceId();
+      if (!mounted) return;
+      if (imeiid == null) {
+        alert(context, 0, mechanicDeviceIdRequired, "error");
+        return;
       }
-      var urlData = urlBase;
-
-      var encoded = Uri.encodeFull(urlData);
-      print(urlData);
-      Uri myUri = Uri.parse(encoded);
-      var response =
-          await http.get(myUri, headers: {"Accept": "application/json"});
+      EasyLoading.show();
+      await updatePosition("IM");
+      final prefs = await SharedPreferences.getInstance();
+      final mechanicId = prefs.getString("mechanicid") ?? "";
+      final userId = (prefs.getString("username") ?? "").trim();
+      final detailId = int.tryParse(id_detail);
+      final String method;
+      if (detailId != null && detailId <= 0 && tblname == 'HEADER') {
+        method = 'create-start-stop-v2';
+      } else if (detailId != null && tblname == 'DETAIL') {
+        method = detailId > 0
+            ? 'create-start-stop-detail-v2'
+            : 'ccreate-start-stop-detail-mc-tambahan-v2';
+      } else {
+        EasyLoading.dismiss();
+        if (mounted) alert(context, 0, "Detail Work Order tidak valid", "error");
+        return;
+      }
+      final response = await http.post(
+        Uri.parse("${GlobalData.baseUrl}api/maintenance/sr/create_or_update_mcn_new.jsp"),
+        headers: {"Accept": "application/json"},
+        body: {
+          "method": method,
+          "id_detail": id_detail,
+          "tblname": tblname,
+          "wonumber": wonumber,
+          "srnumber": srnumber,
+          "event_name": event_name,
+          "mechanic_id": mechanicId,
+          "notes": notes,
+          "mcid": mechanicID?.toString() ?? "",
+          "userid": (userId.isEmpty ? mechanicId : userId).toUpperCase(),
+          "lat": userLocation?.latitude.toString() ?? "",
+          "lon": userLocation?.longitude.toString() ?? "",
+          "geo_nm": geofence_name?.toString() ?? "",
+          "geo_id": geo_id_area?.toString() ?? "",
+          "imeiid": imeiid,
+          "foreman_kryid": prefs.getString("kryid") ?? "",
+        },
+      );
       if (response.statusCode == 200) {
         var responseData = json.decode(response.body);
         if (responseData["status_code"] == 200) {
@@ -632,7 +645,7 @@ class _ViewListWoMcByForeManState extends State<ViewListWoMcByForeMan> {
                     getJSONData();
                   },
                   child:
-                      Text('Ok', style: TextStyle(color: Colors.orange.shade700)),
+                      Text('Ok', style: TextStyle(color: const Color(0xFFE07B39))),
                 ),
               ],
             ),
@@ -651,9 +664,9 @@ class _ViewListWoMcByForeManState extends State<ViewListWoMcByForeMan> {
                   borderRadius: BorderRadius.circular(16)),
               title: Row(
                 children: [
-                  Icon(Icons.warning, color: Colors.orange.shade600),
+                  Icon(Icons.warning, color: const Color(0xFFFF8C69)),
                   SizedBox(width: 8),
-                  Text('Alert', style: TextStyle(color: Colors.orange.shade800)),
+                  Text('Alert', style: TextStyle(color: const Color(0xFFE07B39))),
                 ],
               ),
               content: Text(responseData["message"]?.toString() ?? ""),
@@ -663,7 +676,7 @@ class _ViewListWoMcByForeManState extends State<ViewListWoMcByForeMan> {
                     Navigator.of(context).pop(true);
                   },
                   child:
-                      Text('Ok', style: TextStyle(color: Colors.orange.shade700)),
+                      Text('Ok', style: TextStyle(color: const Color(0xFFE07B39))),
                 ),
               ],
             ),
@@ -732,7 +745,7 @@ class _ViewListWoMcByForeManState extends State<ViewListWoMcByForeMan> {
             //padding: EdgeInsets.only(bottom: 20),
             width: MediaQuery.of(globalScaffoldKey.currentContext!).size.width,
             decoration: BoxDecoration(
-                color: Colors.orange.shade50,
+                color: const Color(0xFFFFF4E6),
                 borderRadius: BorderRadius.circular(12)),
             child: Container(
               child: ListTile(
@@ -821,10 +834,10 @@ class _ViewListWoMcByForeManState extends State<ViewListWoMcByForeMan> {
                       borderRadius: BorderRadius.circular(16)),
                   title: Row(
                     children: [
-                      Icon(Icons.list_alt, color: Colors.orange.shade600),
+                      Icon(Icons.list_alt, color: const Color(0xFFFF8C69)),
                       SizedBox(width: 8),
                       Text('List Detail',
-                          style: TextStyle(color: Colors.orange.shade800)),
+                          style: TextStyle(color: const Color(0xFFE07B39))),
                     ],
                   ),
                   content: setupAlertDialoadContainerDetail(context),
@@ -881,7 +894,7 @@ class _ViewListWoMcByForeManState extends State<ViewListWoMcByForeMan> {
     return Card(
       shape: RoundedRectangleBorder(
         side: BorderSide(
-          color: Colors.orange.shade200,
+          color: const Color(0x73FFB347),
           width: 1,
         ),
         borderRadius: BorderRadius.circular(16.0),
@@ -901,11 +914,11 @@ class _ViewListWoMcByForeManState extends State<ViewListWoMcByForeMan> {
               size: 0.4 * MediaQuery.of(context).size.height - 100,
               dataModuleStyle: QrDataModuleStyle(
                 dataModuleShape: QrDataModuleShape.square,
-                color: Colors.orange.shade800,
+                color: const Color(0xFFE07B39),
               ),
               eyeStyle: QrEyeStyle(
                 eyeShape: QrEyeShape.square,
-                color: Colors.orange.shade800,
+                color: const Color(0xFFE07B39),
               ),
             )),
           ),
@@ -915,7 +928,7 @@ class _ViewListWoMcByForeManState extends State<ViewListWoMcByForeMan> {
             //child: Text("${value['wodwonbr']}")
             width: MediaQuery.of(context).size.width,
             decoration: BoxDecoration(
-                color: Colors.orange.shade50,
+                color: const Color(0xFFFFF4E6),
                 borderRadius: BorderRadius.circular(12)),
             child: Container(
               child: ListTile(
@@ -926,8 +939,8 @@ class _ViewListWoMcByForeManState extends State<ViewListWoMcByForeMan> {
                   decoration: BoxDecoration(
                       border: Border(
                           right: BorderSide(
-                              width: 1.0, color: Colors.orange.shade200))),
-                  child: Icon(Icons.build, color: Colors.orange.shade600, size: 28),
+                              width: 1.0, color: const Color(0x73FFB347)))),
+                  child: Icon(Icons.build, color: const Color(0xFFFF8C69), size: 28),
                 ),
                 title: Text(
                   "WOD WONUMBER: ${value['wodwonbr']?.toString() ?? '-'}",
@@ -1021,9 +1034,9 @@ class _ViewListWoMcByForeManState extends State<ViewListWoMcByForeMan> {
           //                       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
           //                       title: Row(
           //                         children: [
-          //                           Icon(Icons.location_on, color: Colors.orange.shade600),
+          //                           Icon(Icons.location_on, color: const Color(0xFFFF8C69)),
           //                           SizedBox(width: 8),
-          //                           Text('Information', style: TextStyle(color: Colors.orange.shade800)),
+          //                           Text('Information', style: TextStyle(color: const Color(0xFFE07B39))),
           //                         ],
           //                       ),
           //                       content: Text("Location Maps"),
@@ -1052,7 +1065,7 @@ class _ViewListWoMcByForeManState extends State<ViewListWoMcByForeMan> {
           //                             Share.share('https://www.google.com/maps?q=${arrData[1]},${arrData[2]}&amp;t=m&amp;hl=en');
           //                           },
           //                           style: ElevatedButton.styleFrom(
-          //                             backgroundColor: Colors.orange.shade600,
+          //                             backgroundColor: const Color(0xFFFF8C69),
           //                             onbackgroundColor: Colors.white,
           //                             shape: RoundedRectangleBorder(
           //                               borderRadius: BorderRadius.circular(8),

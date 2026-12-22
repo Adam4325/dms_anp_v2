@@ -49,9 +49,9 @@ class _FrmPreviewObpState extends State<FrmPreviewObp> {
       },
       child: Scaffold(
         key: globalScaffoldKey,
-        backgroundColor: Colors.white,
+        backgroundColor: const Color(0xFFFFFAF5),
         appBar: AppBar(
-            backgroundColor: Colors.blueAccent,
+            backgroundColor: const Color(0xFFFF8C69),
             leading: IconButton(
               icon: Icon(Icons.arrow_back),
               iconSize: 20.0,

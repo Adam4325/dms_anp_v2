@@ -1234,7 +1234,18 @@ class _FrmServiceRequestOprPMState extends State<FrmServiceRequestOprPM>
   final String BASE_URL =
       GlobalData.baseUrl; // "http://apps.tuluatas.com:8080/trucking";
   int status_code = 0;
-  int lengTabs = 6;
+  static const List<String> _knownSrTabs = <String>[
+    'SR_TAB_CREATE',
+    'SR_TAB_HANDOVER',
+    'SR_TAB_OPNAME',
+    'SR_TAB_FOREMAN',
+    'SR_TAB_PROSES',
+    'SR_TAB_QC',
+  ];
+  List<String> _srTabCodes = <String>[];
+  Map<String, String> _srTabTitles = <String, String>{};
+  bool _srTabsLoading = true;
+  String? _srTabsError;
   late WebViewController _controllerWeb;
   var mechanicID;
   var listItemApprove = [];
@@ -1244,6 +1255,60 @@ class _FrmServiceRequestOprPMState extends State<FrmServiceRequestOprPM>
   FocusNode myFocusNode = FocusNode();
   late TabController _tabController;
   int _lastTabIndex = 0;
+
+  Future<void> _loadSrTabs() async {
+    if (mounted && (!_srTabsLoading || _srTabsError != null)) {
+      setState(() { _srTabsLoading = true; _srTabsError = null; });
+    }
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      final uri = Uri.parse('${BASE_URL}api/menu/api_menu_sr_tabs.jsp').replace(
+        queryParameters: <String, String>{
+          'username': prefs.getString('username') ?? '',
+          'loginname': prefs.getString('loginname') ?? '',
+          'roles': (globals.akses_pages ?? []).join(','),
+        },
+      );
+      final response = await http.get(uri).timeout(const Duration(seconds: 12));
+      if (response.statusCode != 200) throw Exception('HTTP ${response.statusCode}');
+      final result = jsonDecode(response.body);
+      if (result['status_code'] != '200' || result['data'] is! List) {
+        throw Exception('Respons tab SR tidak valid');
+      }
+      final codes = <String>[];
+      final titles = <String, String>{};
+      for (final item in result['data'] as List) {
+        final code = item['code']?.toString() ?? '';
+        if (_knownSrTabs.contains(code) && !codes.contains(code)) {
+          codes.add(code);
+          titles[code] = item['title']?.toString().trim() ?? '';
+        }
+      }
+      if (!mounted) return;
+      final oldController = _tabController;
+      oldController.removeListener(_handleTabSelection);
+      _tabController = TabController(vsync: this, length: codes.length);
+      _tabController.addListener(_handleTabSelection);
+      setState(() {
+        _srTabCodes = codes;
+        _srTabTitles = titles;
+        _srTabsLoading = false;
+        _srTabsError = null;
+        _lastTabIndex = 0;
+      });
+      WidgetsBinding.instance.addPostFrameCallback((_) => oldController.dispose());
+      if (codes.isNotEmpty) _loadSrTabData(codes.first);
+    } catch (e) {
+      if (mounted) setState(() { _srTabsLoading = false; _srTabsError = e.toString(); });
+    }
+  }
+
+  bool _hasSrTab(String code) => _srTabCodes.contains(code);
+
+  void _openSrTab(String code) {
+    final index = _srTabCodes.indexOf(code);
+    if (index >= 0) _tabController.animateTo(index);
+  }
   TextEditingController txtVehicleId = new TextEditingController();
   TextEditingController txtDriverId = new TextEditingController();
 
@@ -3069,6 +3134,7 @@ class _FrmServiceRequestOprPMState extends State<FrmServiceRequestOprPM>
   void createOpnameDetailProses() async {
     try {
       SharedPreferences prefs = await SharedPreferences.getInstance();
+      userid = prefs.getString("username") ?? "";
       if (fnWONUMBER == "") {
         alert(globalScaffoldKey.currentContext!, 0,
             "WO NUMBER tidak boleh kosong", "error");
@@ -3088,7 +3154,7 @@ class _FrmServiceRequestOprPMState extends State<FrmServiceRequestOprPM>
         EasyLoading.show();
         print('Create New OPNAME');
         var encoded = Uri.encodeFull(
-            "${BASE_URL}api/maintenance/sr/create_opname_sr_detail.jsp");
+            "${BASE_URL}api/maintenance/sr/approve_opname_sr_stock_pr.jsp");
         print(encoded);
         Uri urlEncode = Uri.parse(encoded);
         var data = {
@@ -3105,6 +3171,7 @@ class _FrmServiceRequestOprPMState extends State<FrmServiceRequestOprPM>
           'estimasi': selEstimasi.toString() + ":00",
           'idtype': txtTypeID.text,
           'partname': txtPartName.text,
+          'item_size': txtItemSize.text,
           'idaccess': txtTypeAccess.text,
           'status_item': selStatusItem,
           'userid': userid.toUpperCase(),
@@ -3169,8 +3236,15 @@ class _FrmServiceRequestOprPMState extends State<FrmServiceRequestOprPM>
             if (EasyLoading.isShow) {
               EasyLoading.dismiss();
             }
+            String errorMessage = "Gagal menyimpan detail dan PR";
+            try {
+              final body = json.decode(response.body);
+              if (body is Map && body['message'] != null) {
+                errorMessage = body['message'].toString();
+              }
+            } catch (_) {}
             alert(globalScaffoldKey.currentContext!, 0,
-                "${response.statusCode}", "error");
+                errorMessage, "error");
           }
         });
       }
@@ -3582,16 +3656,22 @@ class _FrmServiceRequestOprPMState extends State<FrmServiceRequestOprPM>
     try {
       EasyLoading.show();
       var estimasi = selEstimasi.toString() + ":00";
-      var urlData =
-          "${BASE_URL}api/maintenance/sr/approve_opname_sr_detail_new.jsp?method=approve-detail&vhcid=${vehicle_id}&id_header=${id}&estimasi=${estimasi}";
-      var encoded = Uri.encodeFull(urlData);
-      print("approve_opname_sr_detail_new");
-      print(urlData);
-      Uri myUri = Uri.parse(encoded);
-      var response =
-          await http.get(myUri, headers: {"Accept": "application/json"});
+      final prefs = await SharedPreferences.getInstance();
+      final myUri = Uri.parse(
+          "${BASE_URL}api/maintenance/sr/approve_opname_sr_stock_pr.jsp");
+      final response = await http.post(myUri, headers: {
+        "Accept": "application/json",
+      }, body: {
+        "method": "approve-detail",
+        "vhcid": vehicle_id,
+        "id_header": id,
+        "estimasi": estimasi,
+        "userid": prefs.getString("username") ?? "",
+      });
       if (response.statusCode == 200) {
         if (json.decode(response.body)["status_code"] == 200) {
+          pr_number = json.decode(response.body)["pbnbr"]?.toString() ?? "";
+          txtPrNumber.text = pr_number;
           if (EasyLoading.isShow) {
             EasyLoading.dismiss();
           }
@@ -3632,15 +3712,22 @@ class _FrmServiceRequestOprPMState extends State<FrmServiceRequestOprPM>
           );
         }
       } else {
+        String message = "Gagal approve opname dan membuat PR";
+        try {
+          final body = json.decode(response.body);
+          if (body is Map && body["message"] != null) {
+            message = body["message"].toString();
+          }
+        } catch (_) {}
         alert(globalScaffoldKey.currentContext!, 0,
-            "Gagal load data list detail opname", "error");
+            message, "error");
       }
       if (EasyLoading.isShow) {
         EasyLoading.dismiss();
       }
     } catch (e) {
       alert(globalScaffoldKey.currentContext!, 0,
-          "Client, Load data detail opname", "error");
+          "Gagal approve opname dan membuat PR", "error");
       print(e.toString());
       if (EasyLoading.isShow) {
         EasyLoading.dismiss();
@@ -6206,53 +6293,31 @@ class _FrmServiceRequestOprPMState extends State<FrmServiceRequestOprPM>
   }
 
   void _handleTabSelection() async {
+    if (_srTabCodes.isEmpty || _tabController.index >= _srTabCodes.length) return;
     if (_lastTabIndex == _tabController.index) return;
     _lastTabIndex = _tabController.index;
-    print('_tabController.index ${_tabController.index}');
-    switch (_tabController.index) {
-      case 0:
-        if (getAkses('OP')) {
-          print('CREATE tab');
-        }
+    _loadSrTabData(_srTabCodes[_tabController.index]);
+  }
+
+  void _loadSrTabData(String code) {
+    switch (code) {
+      case 'SR_TAB_CREATE':
         break;
-      case 1:
-        if (getAkses('SA')) {
-          setState(() {
-            dataCHK = [];
-          });
-          print('dataCHK ${dataCHK}');
-          getJSONDataCHK();
-          getVehicleListCHK();
-        }
+      case 'SR_TAB_HANDOVER':
+        setState(() { dataCHK = []; });
+        getJSONDataCHK();
+        getVehicleListCHK();
         break;
-      case 2:
-        if (getAkses('SA')) {
-          print('OPNAME');
-        }
+      case 'SR_TAB_OPNAME':
         break;
-      case 3:
-        if (getAkses('FO')) {
-          Future.delayed(Duration(milliseconds: 50));
-          setState(() {
-            getJSONData(true, '');
-          });
-        }
+      case 'SR_TAB_FOREMAN':
+        getJSONData(true, '');
         break;
-      case 4:
-        if (getAkses('FO')) {
-          Future.delayed(Duration(milliseconds: 50));
-          setState(() {
-            getJSONDataFinish(true, "");
-          });
-        }
+      case 'SR_TAB_PROSES':
+        getJSONDataFinish(true, '');
         break;
-      case 5:
-        if (getAkses('FO')) {
-          Future.delayed(Duration(milliseconds: 50));
-          setState(() {
-            getJSONDataQC(true, "");
-          });
-        }
+      case 'SR_TAB_QC':
+        getJSONDataQC(true, '');
         break;
     }
   }
@@ -6297,7 +6362,7 @@ class _FrmServiceRequestOprPMState extends State<FrmServiceRequestOprPM>
   @override
   void initState() {
     if (Platform.isAndroid) WebView.platform = SurfaceAndroidWebView();
-    _tabController = new TabController(vsync: this, length: lengTabs);
+    _tabController = TabController(vsync: this, length: 0);
     _lastTabIndex = _tabController.index;
     txtSearchVehicleCHK.addListener(_searchVehicleNameCHK);
     txtSearchCabangNameCHK.addListener(_searchCabangNameCHK);
@@ -6333,6 +6398,7 @@ class _FrmServiceRequestOprPMState extends State<FrmServiceRequestOprPM>
     }
     getVehicleListNonLocid('');
     super.initState();
+    _loadSrTabs();
   }
 
   Widget buildButtonAddBan(BuildContext context, dynamic item) {
@@ -7005,7 +7071,7 @@ class _FrmServiceRequestOprPMState extends State<FrmServiceRequestOprPM>
                     METHOD_DETAIL = 'OPNAME';
                     status_apr = 'APR';
                   });
-                  _tabController.animateTo(2);
+                  _openSrTab('SR_TAB_OPNAME');
                 },
                 style: ElevatedButton.styleFrom(
                     elevation: 0.0,
@@ -9059,7 +9125,7 @@ class _FrmServiceRequestOprPMState extends State<FrmServiceRequestOprPM>
   //int selectedPage=1;
   //_RegisterNewDriverState(this.selectedPage);
   Widget _buildListViewCREATE(BuildContext context) {
-    if (getAkses("OP")) {
+    if (_hasSrTab('SR_TAB_CREATE')) {
       return Container(
         margin: EdgeInsets.all(16.0),
         decoration: BoxDecoration(
@@ -10253,7 +10319,7 @@ class _FrmServiceRequestOprPMState extends State<FrmServiceRequestOprPM>
   }
 
   Widget _buildListViewOPNAME(BuildContext context) {
-    if (getAkses("SA")) {
+    if (_hasSrTab('SR_TAB_OPNAME')) {
       print('view list');
       return Container(
         margin: EdgeInsets.all(16.0),
@@ -11277,7 +11343,7 @@ class _FrmServiceRequestOprPMState extends State<FrmServiceRequestOprPM>
   Widget _buildListViewStartFOREMAN(BuildContext context) {
     //if (getAkses("MT") || username == "ADMIN") {
     //print("getAkses('FO') ${getAkses("FO")}");
-    if (getAkses("FO")) {
+    if (_hasSrTab('SR_TAB_FOREMAN')) {
       return SingleChildScrollView(
         //shrinkWrap: true,
         padding: EdgeInsets.all(2.0),
@@ -11333,7 +11399,7 @@ class _FrmServiceRequestOprPMState extends State<FrmServiceRequestOprPM>
   }
 
   Widget _buildListViewFinish(BuildContext context) {
-    if (getAkses("FO")) {
+    if (_hasSrTab('SR_TAB_PROSES')) {
       return SingleChildScrollView(
           //shrinkWrap: true,
           padding: EdgeInsets.all(2.0),
@@ -11396,7 +11462,7 @@ class _FrmServiceRequestOprPMState extends State<FrmServiceRequestOprPM>
     // print(getAkses("MT"));
     // print(username);
     // if (getAkses("MT") || username == "ADMIN") {
-    if (getAkses("FO")) {
+    if (_hasSrTab('SR_TAB_QC')) {
       return SingleChildScrollView(
           //shrinkWrap: true,
           padding: EdgeInsets.all(2.0),
@@ -11470,7 +11536,7 @@ class _FrmServiceRequestOprPMState extends State<FrmServiceRequestOprPM>
   }
 
   Widget _ButtonListSrForeman(BuildContext context, dynamic item) {
-    if (getAkses("FO")) {
+    if (_hasSrTab('SR_TAB_FOREMAN')) {
       return Container(
         width: MediaQuery.of(context).size.width,
         padding: EdgeInsets.all(10.0),
@@ -11631,7 +11697,7 @@ class _FrmServiceRequestOprPMState extends State<FrmServiceRequestOprPM>
                             Navigator.of(globalScaffoldKey.currentContext!)
                                 .pop(false);
                             await Future.delayed(Duration(milliseconds: 50));
-                            _tabController.animateTo(0);
+                            _openSrTab('SR_TAB_CREATE');
                             //
                           },
                           child: pmBtnLabel('Ok'),
@@ -11711,7 +11777,7 @@ class _FrmServiceRequestOprPMState extends State<FrmServiceRequestOprPM>
                           Navigator.of(globalScaffoldKey.currentContext!)
                               .pop(false);
                           await Future.delayed(Duration(milliseconds: 50));
-                          _tabController.animateTo(0);
+                          _openSrTab('SR_TAB_CREATE');
                           //
                         },
                         child: pmBtnLabel('Ok'),
@@ -11852,7 +11918,7 @@ class _FrmServiceRequestOprPMState extends State<FrmServiceRequestOprPM>
                             Navigator.of(globalScaffoldKey.currentContext!)
                                 .pop(false);
                             await Future.delayed(Duration(milliseconds: 50));
-                            _tabController.animateTo(0);
+                            _openSrTab('SR_TAB_CREATE');
                             //
                           },
                           child: pmBtnLabel('Ok'),
@@ -13655,7 +13721,7 @@ class _FrmServiceRequestOprPMState extends State<FrmServiceRequestOprPM>
                       txtOpnameWONUMBER.text = item['srnumber'] ?? '';
                       txtOpnameVHCID.text = fnVHCIDQC ?? '';
                     });
-                    _tabController.animateTo(1);
+                    _openSrTab('SR_TAB_HANDOVER');
                   },
                   style: pmBtnStyle(darkOrange),//
                 ),
@@ -13769,7 +13835,7 @@ class _FrmServiceRequestOprPMState extends State<FrmServiceRequestOprPM>
 
   Widget buildButtonApprovePROSES(BuildContext context, String appSrnumber,
       String wodNumber, String appVhcid, String appDrvid, String woPrint) {
-    if (getAkses("FO")) {
+    if (_hasSrTab('SR_TAB_PROSES')) {
       return Expanded(
           child: ElevatedButton.icon(
         icon: Icon(
@@ -13860,7 +13926,7 @@ class _FrmServiceRequestOprPMState extends State<FrmServiceRequestOprPM>
   Widget buildButtonApproveQC(BuildContext context, String appSrnumber,
       String wodNumber, String appVhcid, String appDrvid, String woPrint) {
     //if (username == "ADI" || username == "MAJID" || username == "ADMIN") {
-    if (getAkses("FO")) {
+    if (_hasSrTab('SR_TAB_QC')) {
       return Expanded(
           child: ElevatedButton.icon(
         icon: Icon(
@@ -13980,26 +14046,39 @@ class _FrmServiceRequestOprPMState extends State<FrmServiceRequestOprPM>
   }
 
   var isShowLocid = false;
+  Widget _buildSrTab(String code) {
+    final title = _srTabTitles[code];
+    switch (code) {
+      case 'SR_TAB_CREATE':
+        return Tab(icon: const Icon(Icons.car_repair, size: 20), text: title?.isNotEmpty == true ? title : 'CREATE SR');
+      case 'SR_TAB_HANDOVER':
+        return Tab(icon: const Icon(Icons.car_repair, size: 20), text: title?.isNotEmpty == true ? title : 'SERAH TERIMA');
+      case 'SR_TAB_OPNAME':
+        return Tab(icon: const Icon(Icons.list, size: 20), text: title?.isNotEmpty == true ? title : 'OPNAME');
+      case 'SR_TAB_FOREMAN':
+        return Tab(icon: const Icon(Icons.list, size: 20), text: title?.isNotEmpty == true ? title : 'FOREMAN');
+      case 'SR_TAB_PROSES':
+        return Tab(icon: const Icon(Icons.list, size: 20), text: title?.isNotEmpty == true ? title : 'PROSES');
+      default:
+        return Tab(icon: const Icon(Icons.list, size: 20), text: title?.isNotEmpty == true ? title : 'QC');
+    }
+  }
+
+  Widget _buildSrTabPage(String code, BuildContext context) {
+    switch (code) {
+      case 'SR_TAB_CREATE': return _buildListViewCREATE(context);
+      case 'SR_TAB_HANDOVER': return _buildListViewCHKUNITS(context);
+      case 'SR_TAB_OPNAME': return _buildListViewOPNAME(context);
+      case 'SR_TAB_FOREMAN': return _buildListViewStartFOREMAN(context);
+      case 'SR_TAB_PROSES': return _buildListViewFinish(context);
+      default: return _buildListViewQC(context);
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
-    var isOP = globals.akses_pages == null
-        ? globals.akses_pages
-        : globals.akses_pages.where((x) => x == "OP");
-
-    var isSA = globals.akses_pages == null
-        ? globals.akses_pages
-        : globals.akses_pages.where((x) => x == "SA");
-
-    var isQC = globals.akses_pages == null
-        ? globals.akses_pages
-        : globals.akses_pages.where((x) => x == "QC");
-
-    var isFO = globals.akses_pages == null
-        ? globals.akses_pages
-        : globals.akses_pages.where((x) => x == "FO");
-
     return DefaultTabController(
-      length: lengTabs,
+      length: _srTabCodes.length,
       child: Theme(
         data: Theme.of(context).copyWith(
           elevatedButtonTheme: ElevatedButtonThemeData(
@@ -14038,10 +14117,10 @@ class _FrmServiceRequestOprPMState extends State<FrmServiceRequestOprPM>
                   icon: Icon(Icons.arrow_back, color: Colors.white),
                   iconSize: 20.0,
                   onPressed: () {
-                    _goBack(globalScaffoldKey.currentContext!);
+                    _goBack(context);
                   },
                 ),
-                bottom: TabBar(
+                bottom: _srTabCodes.isEmpty ? null : TabBar(
                   controller: _tabController,
                   isScrollable: true,
                   indicatorColor: Colors.white,
@@ -14052,47 +14131,28 @@ class _FrmServiceRequestOprPMState extends State<FrmServiceRequestOprPM>
                       TextStyle(fontWeight: FontWeight.w600, fontSize: 12),
                   unselectedLabelStyle:
                       TextStyle(fontWeight: FontWeight.w500, fontSize: 12),
-                  tabs: [
-                    Tab(
-                        icon: Icon(Icons.car_repair,
-                            size: 20, color: Colors.white),
-                        child: Text('CREATE SR')),
-                    Tab(
-                        icon: Icon(Icons.car_repair,
-                            size: 20, color: Colors.white),
-                        child: Text('SERAH TERIMA')),
-                    Tab(
-                        icon: Icon(Icons.list, size: 20, color: Colors.white),
-                        child: Text('OPNAME')),
-                    Tab(
-                        icon: Icon(Icons.list, size: 20, color: Colors.white),
-                        child: Text('FOREMAN')),
-                    Tab(
-                        icon: Icon(Icons.list, size: 20, color: Colors.white),
-                        child: Text('PROSES')),
-                    Tab(
-                        icon: Icon(Icons.list, size: 20, color: Colors.white),
-                        child: Text('QC')),
-                  ],
+                  tabs: _srTabCodes.map(_buildSrTab).toList(),
                 ),
                 title: Text('Service Request', // MENU SR
                     style: TextStyle(
                         color: Colors.white, fontWeight: FontWeight.w600)),
               ),
-              body: SafeArea(
+              body: _srTabsLoading
+                  ? const Center(child: CircularProgressIndicator())
+                  : _srTabsError != null
+                      ? Center(child: Column(mainAxisSize: MainAxisSize.min, children: [
+                          const Text('Gagal memuat menu Service Request'),
+                          TextButton(onPressed: _loadSrTabs, child: const Text('Coba lagi')),
+                        ]))
+                      : _srTabCodes.isEmpty
+                          ? const Center(child: Text('Tidak ada tab Service Request untuk role ini'))
+                          : SafeArea(
                 top: false,
                 bottom: true,
                 child: TabBarView(
                   key: globalScaffoldKey,
                   controller: _tabController,
-                  children: [
-                    _buildListViewCREATE(context),
-                    _buildListViewCHKUNITS(context),
-                    _buildListViewOPNAME(context),
-                    _buildListViewStartFOREMAN(context),
-                    _buildListViewFinish(context),
-                    _buildListViewQC(context),
-                  ],
+                   children: _srTabCodes.map((code) => _buildSrTabPage(code, context)).toList(),
                 ),
               ),
             )),

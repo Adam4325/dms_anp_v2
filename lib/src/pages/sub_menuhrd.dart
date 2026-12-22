@@ -1,7 +1,7 @@
-
 import 'package:dms_anp/src/Color/hex_color.dart';
 import 'package:dms_anp/src/pages/DetailMenu.dart';
 import 'package:dms_anp/src/pages/driver/ListDriver.dart';
+import 'package:dms_anp/src/pages/other_menu_style.dart';
 import 'package:dms_anp/src/pages/maintenance/ViewListWo.dart';
 import 'package:dms_anp/src/pages/maintenance/ViewListWoMCN.dart';
 import 'package:flutter/cupertino.dart';
@@ -32,11 +32,13 @@ class _SubMenuHrdState extends State<SubMenuHrd> {
   Widget build(BuildContext context) {
     // TODO: implement build
     return new Scaffold(
-      backgroundColor: Colors.blueAccent,
+      backgroundColor: const Color(0xFFFFFAF5),
       appBar: AppBar(
-          backgroundColor: Colors.blueAccent,
+          backgroundColor: const Color(0xFFFF8C69),
+          foregroundColor: Colors.white,
+          elevation: 2,
           leading: IconButton(
-            icon: Icon(Icons.arrow_back),
+            icon: const Icon(Icons.arrow_back, color: Colors.white),
             iconSize: 20.0,
             onPressed: () {
               _goBack(context);
@@ -45,13 +47,21 @@ class _SubMenuHrdState extends State<SubMenuHrd> {
           //backgroundColor: Colors.transparent,
           //elevation: 0.0,
           centerTitle: true,
-          title: Text('Sub Menu HRD')),
+          title: const Text('Sub Menu HRD',
+              style: TextStyle(
+                  color: Colors.white,
+                  fontWeight: FontWeight.w600,
+                  fontSize: 18))),
       body: Container(
         key: globalScaffoldKey,
         constraints: BoxConstraints.expand(),
-        color: HexColor("#f0eff4"),
-        child: Stack(
-          children: <Widget>[ImgHeader1(context), buildMenu(context)],
+        color: const Color(0xFFFFFAF5),
+        child: ListTileTheme(
+          iconColor: const Color(0xFFFF8C69),
+          textColor: const Color(0xFF3A332F),
+          contentPadding:
+              const EdgeInsets.symmetric(horizontal: 18, vertical: 8),
+          child: buildMenu(context),
         ),
       ),
     );
@@ -70,13 +80,14 @@ class _SubMenuHrdState extends State<SubMenuHrd> {
 
   Widget buildMenu(BuildContext context) {
     return Container(
-      padding: EdgeInsets.fromLTRB(10.0, 10.0, 10.0, 0.0),
+      padding: const EdgeInsets.fromLTRB(16, 20, 16, 16),
       child: ListView(
         children: <Widget>[
           Container(
             child: Card(
-              elevation: 0.0,
-              shadowColor: Color(0x802196F3),
+              elevation: 3.0,
+              color: const Color(0xFFFFF8F0),
+              shadowColor: const Color(0x20FF8C69),
               shape: RoundedRectangleBorder(
                   borderRadius: BorderRadius.circular(15.0)),
               clipBehavior: Clip.antiAlias,
@@ -85,26 +96,34 @@ class _SubMenuHrdState extends State<SubMenuHrd> {
                   Container(
                       margin: EdgeInsets.all(5.0),
                       child: InkWell(
-                          onTap: () async{
-                            SharedPreferences prefs = await SharedPreferences.getInstance();
+                          onTap: () async {
+                            SharedPreferences prefs =
+                                await SharedPreferences.getInstance();
                             var loginname = prefs.get("loginname");
                             print(loginname);
                             var isOK = globals.akses_pages == null
                                 ? globals.akses_pages
-                                : globals.akses_pages.where((x) => x == "HR" || x == "HD" || x=="UA");
-                            if(isOK!=null){
+                                : globals.akses_pages.where(
+                                    (x) => x == "HR" || x == "HD" || x == "UA");
+                            if (isOK != null) {
                               if (isOK.length > 0) {
                                 Navigator.pushReplacement(
                                     context,
                                     MaterialPageRoute(
-                                        builder: (context) => ListDriver()));
-                              }else{
-                                alert(globalScaffoldKey.currentContext!,0,"Anda tidak punya akses","error");
+                                        builder: (context) =>
+                                            OtherMenuStyle.wrap(
+                                                context, ListDriver())));
+                              } else {
+                                alert(globalScaffoldKey.currentContext!, 0,
+                                    "Anda tidak punya akses", "error");
                               }
                             }
                           },
                           child: Column(children: <Widget>[
-                            ListTile( title: Text("List Driver"),leading: Icon(Icons.book),trailing: Icon(Icons.arrow_right)),
+                            ListTile(
+                                title: Text("List Driver"),
+                                leading: Icon(Icons.book),
+                                trailing: Icon(Icons.arrow_right)),
                           ]))),
                 ],
               ),
@@ -114,7 +133,4 @@ class _SubMenuHrdState extends State<SubMenuHrd> {
       ),
     );
   }
-
-
-
 }

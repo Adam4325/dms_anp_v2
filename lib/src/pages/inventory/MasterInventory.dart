@@ -56,7 +56,7 @@ class MasterInventoryState extends State<MasterInventory> {
             },
             style: ElevatedButton.styleFrom(
                 elevation: 0.0,
-                backgroundColor: Colors.orangeAccent,
+                backgroundColor: const Color(0xFFFFB347),
                 padding: EdgeInsets.symmetric(horizontal: 10, vertical: 0),
                 textStyle:
                     TextStyle(fontSize: 10, fontWeight: FontWeight.bold)),
@@ -74,7 +74,7 @@ class MasterInventoryState extends State<MasterInventory> {
             },
             style: ElevatedButton.styleFrom(
                 elevation: 0.0,
-                backgroundColor: Colors.blueAccent,
+                backgroundColor: const Color(0xFFFF8C69),
                 padding: EdgeInsets.symmetric(horizontal: 10, vertical: 0),
                 textStyle:
                     TextStyle(fontSize: 10, fontWeight: FontWeight.bold)),
@@ -149,16 +149,19 @@ class MasterInventoryState extends State<MasterInventory> {
             MaterialPageRoute(builder: (context) => SubMenuInventory()));
       },
       child: Scaffold(
+        backgroundColor: const Color(0xFFFFFAF5),
         appBar: AppBar(
-          backgroundColor: Colors.blueAccent,
+          backgroundColor: const Color(0xFFFF8C69),
+          foregroundColor: Colors.white,
+          elevation: 2,
           leading: IconButton(
-            icon: Icon(Icons.arrow_back),
+            icon: const Icon(Icons.arrow_back, color: Colors.white),
             iconSize: 20.0,
             onPressed: () {
               _goBack(context);
             },
           ),
-          title: Text('Master Inventory'),
+          title: const Text('Master Inventory', style: TextStyle(color: Colors.white, fontWeight: FontWeight.w600, fontSize: 18)),
         ),
         key: globalScaffoldKey,
         body: Padding(
@@ -172,14 +175,18 @@ class MasterInventoryState extends State<MasterInventory> {
                       Expanded(
                         child: TextField(
                           controller: txtSearch,
-                          style: TextStyle(fontSize: 16.0),
+                          cursorColor: const Color(0xFFFF8C69),
+                          style: const TextStyle(fontSize: 14.0, color: Colors.black87),
                           maxLines: null,
                           decoration: InputDecoration(
-                            contentPadding: EdgeInsets.symmetric(
-                                vertical: 0.0, horizontal: 10.0),
-                            hintText: 'Search...',
+                            contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+                            hintText: 'Cari inventory...',
+                            prefixIcon: const Icon(Icons.search, color: Color(0xFFFF8C69)),
+                            filled: true,
+                            fillColor: Colors.white,
                             border: OutlineInputBorder(
-                              borderRadius: BorderRadius.circular(8.0),
+                              borderRadius: BorderRadius.circular(12.0),
+                              borderSide: const BorderSide(color: Color(0x73FFB347)),
                             ),
                           ),
                         ),
@@ -498,12 +505,15 @@ class TripCard extends StatelessWidget {
     // print('item["partname"].toString().length ${item["partname"].toString().length}');
     // String partname = item["partname"].substring(0, 12)+"...";
     return Container(
+      margin: const EdgeInsets.symmetric(horizontal: 4, vertical: 6),
       decoration: BoxDecoration(
-        borderRadius: BorderRadius.circular(10.0), // Rounded corners
+        color: const Color(0xFFFFF8F0),
+        borderRadius: BorderRadius.circular(14.0),
         border: Border.all(
-          color: Colors.grey, // Set border color
-          width: 1.0, // Set border width
+          color: const Color(0x73FFB347),
+          width: 1.0,
         ),
+        boxShadow: const [BoxShadow(color: Color(0x20FF8C69), blurRadius: 8, offset: Offset(0, 3))],
       ),
       child: Padding(
         padding: const EdgeInsets.all(0.0),

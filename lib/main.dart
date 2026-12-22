@@ -277,13 +277,11 @@ class _MyHomePageState extends State<MyHomePage> {
   }
 
   // ⭐ NAVIGATE TO MAIN APP
-  void _navigateToMainApp() async {
-    SharedPreferences prefs = await SharedPreferences.getInstance();
+  void _navigateToMainApp() {
     setState(() {
       _isLoading = false;
     });
-    var isForeman = prefs.getString('isMenuForeman');
-    if (GlobalData.loginname == "MECHANIC" && isForeman == "0") {
+    if (GlobalData.loginname.trim().toUpperCase() == "MECHANIC") {
       Navigator.pushReplacement(
           context, MaterialPageRoute(builder: (context) => ViewListWoMCN()));
     } else {

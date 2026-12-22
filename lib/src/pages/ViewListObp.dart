@@ -5,6 +5,7 @@ import 'package:dms_anp/src/flusbar.dart';
 import 'package:dms_anp/src/pages/DetailMenu.dart';
 import 'package:dms_anp/src/pages/FormVerifikasiOBP.dart';
 import 'package:dms_anp/src/pages/FrmPreviewObp.dart';
+import 'package:dms_anp/src/pages/other_menu_style.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_easyloading/flutter_easyloading.dart';
 import 'dart:async';
@@ -31,8 +32,8 @@ class _ViewListObpState extends State<ViewListObp> {
   List duplicateItems = [];
   String status_code = "";
   String message = "";
-  final Color primaryOrange = const Color(0xFFFF8A50);
-  final Color lightCream = const Color(0xFFFFFCF8);
+  final Color primaryOrange = const Color(0xFFFF8C69);
+  final Color lightCream = const Color(0xFFFFF8F0);
 
   final Uri _url = Uri.parse('https://flutter.dev');
 
@@ -193,7 +194,7 @@ class _ViewListObpState extends State<ViewListObp> {
       },
       child: Scaffold(
         key: globalScaffoldKey,
-        backgroundColor: Colors.white,
+        backgroundColor: const Color(0xFFFFFAF5),
         appBar: AppBar(
             backgroundColor: primaryOrange,
             leading: IconButton(
@@ -273,12 +274,12 @@ class _ViewListObpState extends State<ViewListObp> {
   Widget _buildViewOBP(dynamic value, int index) {
     //print(value["drvid"]);
     return Card(
-      elevation: 8.0,
+      elevation: 2.0,
       margin: new EdgeInsets.symmetric(horizontal: 10.0, vertical: 6.0),
       color: lightCream,
       shape: RoundedRectangleBorder(
         borderRadius: BorderRadius.circular(12),
-        side: BorderSide(color: primaryOrange),
+        side: const BorderSide(color: Color(0x73FFB347)),
       ),
       child: Column(
         children: <Widget>[
@@ -295,14 +296,14 @@ class _ViewListObpState extends State<ViewListObp> {
                       border: new Border(
                           right: new BorderSide(
                               width: 1.0, color: Colors.black45))),
-                  child: Icon(Icons.settings_applications, color: Colors.black),
+                  child: const Icon(Icons.description_outlined, color: Color(0xFFFF8C69)),
                 ),
                 title: Text(
                   "BP. Number : ${value['bpnbr']}",
                   style: TextStyle(
                       color: Colors.black, fontWeight: FontWeight.bold),
                 ),
-                subtitle: Wrap(children: <Widget>[
+                subtitle: Column(crossAxisAlignment: CrossAxisAlignment.start, children: <Widget>[
                   Text("Date: ${value['bpdate']}",
                       style: TextStyle(color: Colors.black)),
                   Divider(
@@ -377,7 +378,7 @@ class _ViewListObpState extends State<ViewListObp> {
                         Navigator.pushReplacement(
                             context,
                             MaterialPageRoute(
-                                builder: (context) => FrmPreviewObp()));
+                                builder: (context) => OtherMenuStyle.wrap(context, FrmPreviewObp())));
                       },
                       style: ElevatedButton.styleFrom(
                           elevation: 0.0,
@@ -422,7 +423,7 @@ class _ViewListObpState extends State<ViewListObp> {
                 Navigator.pushReplacement(
                     context,
                     MaterialPageRoute(
-                        builder: (context) => FrmVerifikasiObp()));
+                        builder: (context) => OtherMenuStyle.wrap(context, FrmVerifikasiObp())));
               });
             },
             style: ElevatedButton.styleFrom(

@@ -38,6 +38,7 @@ import 'package:dms_anp/src/pages/hrd/ListApvFaceEnroll.dart';
 import 'package:dms_anp/src/pages/FrmTestScanLogkar.dart';
 import 'package:dms_anp/features/hse_inspection/presentation/pages/hse_main_page.dart';
 import 'package:dms_anp/src/services/face_enroll_service.dart';
+import 'package:dms_anp/src/services/attendance_face_exception_service.dart';
 import 'package:dms_anp/src/pages/hrd/frmAssset.dart';
 import 'package:dms_anp/src/pages/inventory/FrmWareHouseOpName.dart';
 import 'package:dms_anp/src/pages/inventory/ListApprovalOpname.dart';
@@ -98,6 +99,10 @@ import 'driver/ViewListDriverRate.dart';
 import '../../helpers/vpn_guard.dart';
 
 class ViewDashboard extends StatefulWidget {
+  const ViewDashboard({super.key, this.deviceSyncUsername});
+
+  final String? deviceSyncUsername;
+
   @override
   _ViewDashboardState createState() => _ViewDashboardState();
 }
@@ -119,6 +124,11 @@ class _ViewDashboardState extends State<ViewDashboard>
   bool _sessionLogoutInProgress = false;
   String _identifier = '';
   List<AnpService> _anpServiceList = [];
+  bool _menuLoaded = false;
+  bool _menuRequestFailed = false;
+  bool _menuRequestInFlight = false;
+  int _menuRetryAttempt = 0;
+  Timer? _menuRetryTimer;
   String _dashboardTheme =
       "default"; // Opsi: "custom" (Redesign Baru) atau "default" (UI Lama)
 
@@ -645,47 +655,41 @@ class _ViewDashboardState extends State<ViewDashboard>
       _identifier = identifier!;
     });
 
-    // Update IMEIID ke server setelah berhasil mendapatkan identifier dan menyimpannya
-    _updateImeiOnServerFromPrefs();
   }
 
-  Future<void> _updateImeiOnServerFromPrefs() async {
+  Future<void> _syncDeviceAfterLogin(String expectedUsername) async {
     try {
-      SharedPreferences prefs = await SharedPreferences.getInstance();
-      final imeiid = prefs.getString("androidID") ?? '';
-      if (imeiid.isEmpty || imeiid == 'Failed to get Unique Identifier') {
+      final prefs = await SharedPreferences.getInstance();
+      final account = (prefs.getString('username') ?? '').trim();
+      final kryid = (prefs.getString('kryid') ?? '').trim();
+      final password = prefs.getString('password') ?? '';
+      final imeiid = (await UniqueIdentifier.serial)?.trim() ?? '';
+      if (!mounted ||
+          expectedUsername != account ||
+          (prefs.getString('username') ?? '').trim() != account ||
+          (prefs.getString('kryid') ?? '').trim() != kryid ||
+          account.isEmpty ||
+          kryid.isEmpty ||
+          imeiid.isEmpty ||
+          (prefs.getString('status_karyawan') ?? '').toUpperCase() != 'KARYAWAN') {
         return;
       }
-      final statusKaryawan = prefs.getString("status_karyawan") ?? '';
-      final drvid = prefs.getString("drvid") ?? '';
-      final kryid = prefs.getString("kryid") ?? '';
-      print("statusKaryawan");
-      print(statusKaryawan);
-      print(drvid);
-      print(drvid);
-      final status =
-          statusKaryawan.toUpperCase() == 'DRIVER' ? 'driver' : 'karyawan';
-      final id = status == 'driver' ? drvid : kryid;
-      if (id.isEmpty) return;
 
-      final String baseUrl =
-          GlobalData.baseUrl + "api/imeiid/update_imeiid.jsp";
-      final uri = Uri.parse(baseUrl).replace(queryParameters: {
-        'method': 'update-imeiid-anp',
-        'imeiid': imeiid,
-        'status': status,
-        'id': id,
-      });
-      print('update-imeiid url: ${uri.toString()}');
-      final response = await http.get(uri);
-      if (response.statusCode == 200) {
-        // Optional: log response
-        print('update-imeiid response: ${response.body}'); //
-      } else {
-        print('update-imeiid error status: ${response.statusCode}');
-      }
-    } catch (e) {
-      print('update-imeiid exception: $e');
+      await http
+          .post(
+            Uri.parse('${GlobalData.baseUrl}api/imeiid/update_imeiid.jsp'),
+            body: {
+              'method': 'update-imeiid-anp',
+              'status': 'karyawan',
+              'username': account,
+              'id': kryid,
+              'imeiid': imeiid,
+              if (password.isNotEmpty) 'password': password,
+            },
+          )
+          .timeout(const Duration(seconds: 10));
+    } catch (error) {
+      debugPrint('Sinkronisasi perangkat Dashboard gagal: ${error.runtimeType}');
     }
   }
 
@@ -834,6 +838,21 @@ class _ViewDashboardState extends State<ViewDashboard>
     }
     if (await VpnGuard.blockIfVpnDetected(context, popOnDismiss: false)) {
       return;
+    }
+    EasyLoading.show(status: 'Cek pengecualian wajah...');
+    try {
+      final exempt = await AttendanceFaceExceptionService.isExempt();
+      if (!mounted) return;
+      if (exempt) {
+        if (EasyLoading.isShow) EasyLoading.dismiss();
+        Navigator.pushReplacement(
+          context,
+          MaterialPageRoute(builder: (context) => FrmAttendance()),
+        );
+        return;
+      }
+    } catch (e) {
+      debugPrint('Pengecualian wajah tidak tersedia: $e');
     }
     EasyLoading.show(status: 'Cek enroll wajah...');
     try {
@@ -1042,11 +1061,11 @@ class _ViewDashboardState extends State<ViewDashboard>
           cekDetailInfoMECHANIC("status_mc_out_standing");
         }
 
-        _setupMenuItems();
         _setupBannerItems();
       }
       _fetchUserPhoto();
     });
+    _setupMenuItems();
     _fetchRunningInfo();
     await _refreshAduanRoleUsers();
     _startAduanNotifPoller();
@@ -1265,31 +1284,21 @@ class _ViewDashboardState extends State<ViewDashboard>
   } //
 
   Future<void> _fetchMenusFromApi() async {
-    final prefs = sharedPreferences ?? await SharedPreferences.getInstance();
-
-    final currentUsername =
-        username.isNotEmpty ? username : (prefs.getString('username') ?? '');
-    final currentLoginname =
-        loginname.isNotEmpty ? loginname : (prefs.getString('loginname') ?? '');
-
-    // 1. Coba baca dari cache lokal terlebih dahulu agar tampilan instan muncul
-    final cacheKey = 'cached_mobile_menus_${currentUsername}_$currentLoginname';
-    final cached = prefs.getString(cacheKey);
-    if (cached != null && cached.isNotEmpty && _anpServiceList.isEmpty) {
-      try {
-        final res = jsonDecode(cached);
-        if (res['dashboard_theme'] != null) {
-          _dashboardTheme =
-              res['dashboard_theme'].toString().trim().toLowerCase();
-        }
-        if (res['data'] is List && (res['data'] as List).isNotEmpty) {
-          _applyDynamicMenuList(res['data']);
-        }
-      } catch (_) {}
-    }
-
-    // 2. Tarik data realtime dari database melalui API
+    if (_menuRequestInFlight || !mounted) return;
+    _menuRetryTimer?.cancel();
+    _menuRequestInFlight = true;
+    // Menu yang terlihat harus berasal dari konfigurasi aktif di server.
+    // Cache lama dapat menampilkan menu yang sudah dinonaktifkan di web.
     try {
+      final prefs = sharedPreferences ?? await SharedPreferences.getInstance();
+      final currentUsername =
+          username.isNotEmpty ? username : (prefs.getString('username') ?? '');
+      final currentLoginname = loginname.isNotEmpty
+          ? loginname
+          : (prefs.getString('loginname') ?? '');
+      if (currentUsername.isEmpty) {
+        throw StateError('Username belum tersedia saat memuat menu');
+      }
       final bool isDriverUser = (currentLoginname.trim().toUpperCase() == "DRIVER" ||
           (loginname ?? '').trim().toUpperCase() == "DRIVER");
       final rolesList = isDriverUser
@@ -1305,10 +1314,12 @@ class _ViewDashboardState extends State<ViewDashboard>
         "&ismixer=${ismixer == 'true' ? 'true' : 'false'}"
         "&isforeman=${effectiveForeman ? 'true' : 'false'}",
       );
-      final response = await http.get(url).timeout(const Duration(seconds: 7));
-      if (response.statusCode == 200) {
-        final res = jsonDecode(response.body);
-        if (res['status_code'] == '200') {
+      final response = await http.get(url).timeout(const Duration(seconds: 12));
+      if (response.statusCode != 200) {
+        throw StateError('HTTP ${response.statusCode} saat memuat menu');
+      }
+      final res = jsonDecode(response.body);
+      if (res['status_code'] == '200' && res['data'] is List) {
           if (res['dashboard_theme'] != null) {
             final theme =
                 res['dashboard_theme'].toString().trim().toLowerCase();
@@ -1322,39 +1333,40 @@ class _ViewDashboardState extends State<ViewDashboard>
               }
             }
           }
-          if (res['data'] is List) {
-            final List dynamicList = res['data'];
-            if (dynamicList.isNotEmpty) {
-              await prefs.setString(
-                cacheKey,
-                response.body,
-              );
-              _applyDynamicMenuList(dynamicList);
-            }
-          }
-        }
+          final List dynamicList = res['data'];
+          _applyDynamicMenuList(dynamicList, fromServer: true);
+          _menuRetryAttempt = 0;
+      } else {
+        throw StateError('Respons menu dari server tidak valid');
       }
     } catch (e) {
       debugPrint("Error fetching dynamic menus from API: $e");
+      if (mounted && !_menuLoaded) {
+        setState(() => _menuRequestFailed = true);
+        final delay = [2, 4, 8, 15, 30][
+            _menuRetryAttempt < 4 ? _menuRetryAttempt : 4];
+        _menuRetryAttempt++;
+        _menuRetryTimer = Timer(Duration(seconds: delay), () {
+          if (mounted) _fetchMenusFromApi();
+        });
+      }
+    } finally {
+      _menuRequestInFlight = false;
     }
   }
 
-  void _applyDynamicMenuList(List dynamicList) {
+  void _applyDynamicMenuList(List dynamicList, {bool fromServer = false}) {
     final List<AnpService> fetchedServices = [];
     for (var item in dynamicList) {
       final int idKey = int.tryParse(item['id_key']?.toString() ?? '0') ?? 0;
       final String title = item['title']?.toString() ?? '';
       final String iconName = item['icon']?.toString() ?? '';
       final String colorHex = item['color']?.toString() ?? '#FF6600';
+      final String roleAccess = item['role_access']?.toString() ?? '';
       final String badgeNewStr = item['badge_new_since']?.toString() ?? '';
       DateTime? badgeNewDate = DateTime.tryParse(badgeNewStr);
       if (badgeNewDate == null && idKey == 40) {
         badgeNewDate = DateTime(2026, 6, 3);
-      }
-
-      final bool isDriverUser = ((loginname ?? '').trim().toUpperCase() == "DRIVER");
-      if (isDriverUser && (idKey == 27 || title.toLowerCase().contains("foreman"))) {
-        continue;
       }
 
       if (idKey > 0 && title.isNotEmpty) {
@@ -1364,12 +1376,16 @@ class _ViewDashboardState extends State<ViewDashboard>
           idKey: idKey,
           title: title,
           badgeNewSince: badgeNewDate,
+          roleAccess: roleAccess,
+          fromServerMenu: fromServer,
         ));
       }
     }
-    if (fetchedServices.isNotEmpty && mounted) {
+    if (mounted) {
       setState(() {
         _anpServiceList = List<AnpService>.from(fetchedServices);
+        _menuLoaded = true;
+        _menuRequestFailed = false;
         _applySavedMenuOrder();
         _organizeMenus();
       });
@@ -1379,31 +1395,6 @@ class _ViewDashboardState extends State<ViewDashboard>
   // ✅ ADDED: Function untuk memisahkan menu utama dan tambahan
   void _organizeMenus() {
     _additionalMenuList.clear();
-
-    // Cek apakah user adalah ADMIN atau memiliki akses OP
-    bool isAdminOrOp = (username == "ADMIN" || getAkses("OP"));
-
-    if (isAdminOrOp && !_anpServiceList.any((m) => m.idKey == 42)) {
-      _anpServiceList.add(const AnpService(
-        image: Icons.person_outline,
-        color: Color(0xFFFF8A50),
-        idKey: 42,
-        title: "List Driver",
-      ));
-    }
-
-    bool hasHseRole = (username == "ADMIN" || getAkses("HS") || getAkses("OP"));
-    if (hasHseRole &&
-        !_anpServiceList.any((m) =>
-            m.idKey == 43 ||
-            (m.title != null && m.title!.trim().toUpperCase() == "HSE"))) {
-      _anpServiceList.add(const AnpService(
-        image: Icons.verified_user_outlined,
-        color: Color(0xFFFF8C69),
-        idKey: 43,
-        title: "HSE",
-      ));
-    }
 
     if (_shouldSplitMenus()) {
       // Jika ADMIN/OP/DRIVER dan menu lebih dari 7, pisahkan (7 menu + 1 "More" = 8 / 2 baris grid)
@@ -2173,6 +2164,8 @@ class _ViewDashboardState extends State<ViewDashboard>
     //print('widget_isMenuForeman ${widget.widget_isMenuForeman}');
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (mounted) {
+        final account = widget.deviceSyncUsername;
+        if (account != null) unawaited(_syncDeviceAfterLogin(account));
         AppUpdateHelper.checkAndPromptUpdate(context);
       }
     });
@@ -2195,6 +2188,7 @@ class _ViewDashboardState extends State<ViewDashboard>
     print('ðŸ” DEBUG: ViewDashboard dispose called');
     _notificationSubscription?.cancel();
     timer?.cancel();
+    _menuRetryTimer?.cancel();
     _runningTextTimer?.cancel();
     _runningTextScrollController.dispose();
     _shineController.dispose();
@@ -2988,6 +2982,35 @@ class _ViewDashboardState extends State<ViewDashboard>
     );
   }
 
+  Widget _buildMenuLoadStatus() {
+    return Padding(
+      padding: const EdgeInsets.symmetric(vertical: 28),
+      child: Center(
+        child: Column(
+          children: [
+            if (!_menuLoaded)
+              CircularProgressIndicator(color: primaryOrange),
+            const SizedBox(height: 12),
+            Text(
+              _menuLoaded
+                  ? 'Belum ada menu untuk akun ini.'
+                  : _menuRequestFailed
+                      ? 'Menunggu koneksi menu. Mencoba lagi otomatis...'
+                      : 'Memuat menu...',
+              textAlign: TextAlign.center,
+              style: TextStyle(color: Colors.grey.shade700),
+            ),
+            if (_menuRequestFailed && !_menuLoaded)
+              TextButton(
+                onPressed: _fetchMenusFromApi,
+                child: const Text('Coba lagi'),
+              ),
+          ],
+        ),
+      ),
+    );
+  }
+
   Widget _buildMenuGrid() {
     return Container(
       padding: EdgeInsets.all(16),
@@ -3063,7 +3086,8 @@ class _ViewDashboardState extends State<ViewDashboard>
             _buildRunningInfoBanner(),
             SizedBox(height: 16),
           ],
-          GridView.builder(
+          if (_mainMenuList.isEmpty) _buildMenuLoadStatus(),
+          if (_mainMenuList.isNotEmpty) GridView.builder(
             shrinkWrap: true,
             physics: NeverScrollableScrollPhysics(),
             gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
@@ -4350,7 +4374,7 @@ class _ViewDashboardState extends State<ViewDashboard>
         _fetchDriverRating();
       }
     });
-    _fetchMenusFromApi();
+    await _fetchMenusFromApi();
     _loadSavedBackground();
     _fetchRunningInfo();
     _fetchUserPhoto();
@@ -5688,6 +5712,16 @@ class _ViewDashboardState extends State<ViewDashboard>
       return;
     }
 
+    // Daftar dari API adalah sumber akses menu. Jangan membuka item yang tidak
+    // ada pada konfigurasi aktif yang terakhir diterima dari server.
+    final allowedByServer = _anpServiceList.any((menu) =>
+        menu.fromServerMenu && menu.idKey == anpService.idKey);
+    if (!allowedByServer) {
+      _showAlert(globalScaffoldKey.currentContext ?? context, 0,
+          "Menu tidak tersedia untuk akun ini", "error");
+      return;
+    }
+
     // âœ… Original menu handling logic remains the same
 
     if (anpService.idKey == 1) {
@@ -5721,9 +5755,9 @@ class _ViewDashboardState extends State<ViewDashboard>
             ? globals.akses_pages
             : globals.akses_pages.where((x) =>
                 x == "MT" || x == "OP" || x == "OK" || x == "OT" || x == "UA");
-        if (isOK != null) {
+        if (isOK != null || allowedByServer) {
           print('IS OK ${isOK}');
-          if (isOK.length > 0 ||
+          if (allowedByServer || (isOK?.length ?? 0) > 0 ||
               loginname == "MECHANIC" ||
               loginname == "DRIVER" ||
               loginname == "DISPATCHER") {
@@ -5807,7 +5841,7 @@ class _ViewDashboardState extends State<ViewDashboard>
         );
       });
     } else if (anpService.idKey == 22) {
-      if (loginname != "DRIVER") {
+      if (allowedByServer || loginname != "DRIVER") {
         EasyLoading.show();
         Timer(Duration(seconds: 1), () {
           Navigator.pushReplacement(
@@ -5842,8 +5876,8 @@ class _ViewDashboardState extends State<ViewDashboard>
             ? globals.akses_pages
             : globals.akses_pages
                 .where((x) => x == "HR" || x == "HD" || x == "UA");
-        if (isOK != null) {
-          if (isOK.length > 0) {
+        if (isOK != null || allowedByServer) {
+          if (allowedByServer || (isOK?.length ?? 0) > 0) {
             showDialog(
               context: context,
               builder: (context) => new AlertDialog(
@@ -5956,7 +5990,7 @@ class _ViewDashboardState extends State<ViewDashboard>
         });
       }
     } else if (anpService.idKey == 8) {
-      if (loginname == "DRIVER") {
+      if (loginname == "DRIVER" && !allowedByServer) {
         print('Only DISPATCHER');
       } else {
         EasyLoading.show();
@@ -5968,7 +6002,7 @@ class _ViewDashboardState extends State<ViewDashboard>
         });
       }
     } else if (anpService.idKey == 23) {
-      if (username == "ADMIN" ||
+      if (allowedByServer || username == "ADMIN" ||
           username == "NURIZKI" ||
           ismixer == "true" ||
           getAkses("OP")) {
@@ -5989,7 +6023,7 @@ class _ViewDashboardState extends State<ViewDashboard>
             "Anda tidak punya akses", "error");
       }
     } else if (anpService.idKey == 24) {
-      if (loginname != "DRIVER") {
+      if (allowedByServer || loginname != "DRIVER") {
         if (!EasyLoading.isShow) {
           EasyLoading.show();
         }
@@ -6014,10 +6048,10 @@ class _ViewDashboardState extends State<ViewDashboard>
             "Anda tidak punya akses", "error");
       }
     } else if (anpService.idKey == 25) {
-      if (loginname != "DRIVER") {
+      if (allowedByServer || loginname != "DRIVER") {
         final hasAksesPO = globals.akses_pages != null &&
             globals.akses_pages.where((x) => x == "PO").isNotEmpty;
-        if (hasAksesPO || username == "ADMIN") {
+        if (allowedByServer || hasAksesPO || username == "ADMIN") {
           //if ((hasAksesPO && username == "ADMIN") || (hasAksesPO && username == "ADMIN")) {
           if (!EasyLoading.isShow) {
             EasyLoading.show();
@@ -6034,10 +6068,10 @@ class _ViewDashboardState extends State<ViewDashboard>
             "Anda tidak punya akses", "error");
       }
     } else if (anpService.idKey == 36) {
-      if (loginname != "DRIVER") {
+      if (allowedByServer || loginname != "DRIVER") {
         final hasAksesPB = globals.akses_pages != null &&
             globals.akses_pages.where((x) => x == "IR").isNotEmpty;
-        if (hasAksesPB || username == "ADMIN") {
+        if (allowedByServer || hasAksesPB || username == "ADMIN") {
           if (!EasyLoading.isShow) {
             EasyLoading.show();
           }
@@ -6054,7 +6088,7 @@ class _ViewDashboardState extends State<ViewDashboard>
       }
     } else if (anpService.idKey == 27) {
       final String curLogin = (loginname ?? '').trim().toUpperCase();
-      if (curLogin == "DRIVER") {
+      if (curLogin == "DRIVER" && !allowedByServer) {
         _showAlert(globalScaffoldKey.currentContext!, 0,
             "Anda tidak punya akses ke menu Foreman", "error");
         return;
@@ -6062,7 +6096,7 @@ class _ViewDashboardState extends State<ViewDashboard>
       var isOK = globals.akses_pages == null
           ? globals.akses_pages
           : globals.akses_pages.where((x) => x == "IN");
-      if ((isOK != null && isOK.length > 0) ||
+      if (allowedByServer || (isOK != null && isOK.length > 0) ||
           username == "ADMIN" ||
           isMenuForeman == true) {
         if (!EasyLoading.isShow) {
@@ -6093,7 +6127,7 @@ class _ViewDashboardState extends State<ViewDashboard>
       //       "error");
       // }
     } else if (anpService.idKey == 28) {
-      if (username != "DRIVER") {
+      if (allowedByServer || username != "DRIVER") {
         if (!EasyLoading.isShow) {
           EasyLoading.show();
         }
@@ -6101,7 +6135,7 @@ class _ViewDashboardState extends State<ViewDashboard>
             ? globals.akses_pages
             : globals.akses_pages
                 .where((x) => (x == "HD" || username == "ADMIN"));
-        if (isOK.length > 0) {
+        if (allowedByServer || (isOK?.length ?? 0) > 0) {
           Timer(Duration(seconds: 1), () {
             Navigator.pushReplacement(
               context,
@@ -6119,7 +6153,7 @@ class _ViewDashboardState extends State<ViewDashboard>
       var isOK = globals.akses_pages == null
           ? globals.akses_pages
           : globals.akses_pages.where((x) => x == "HD");
-      if ((isOK != null && isOK.length > 0) || username == "ADMIN") {
+      if (allowedByServer || (isOK != null && isOK.length > 0) || username == "ADMIN") {
         if (!EasyLoading.isShow) {
           EasyLoading.show();
         }
@@ -6138,7 +6172,7 @@ class _ViewDashboardState extends State<ViewDashboard>
       var isOK = globals.akses_pages == null
           ? globals.akses_pages
           : globals.akses_pages.where((x) => x == "MK");
-      if ((isOK != null && isOK.length > 0) || username == "ADMIN") {
+      if (allowedByServer || (isOK != null && isOK.length > 0) || username == "ADMIN") {
         if (!EasyLoading.isShow) {
           EasyLoading.show();
         }
@@ -6158,7 +6192,7 @@ class _ViewDashboardState extends State<ViewDashboard>
       var isOK = globals.akses_pages == null
           ? globals.akses_pages
           : globals.akses_pages.where((x) => x == "MK");
-      if ((isOK != null && isOK.length > 0) || username == "ADMIN") {
+      if (allowedByServer || (isOK != null && isOK.length > 0) || username == "ADMIN") {
         if (!EasyLoading.isShow) {
           EasyLoading.show();
         }
@@ -6174,7 +6208,7 @@ class _ViewDashboardState extends State<ViewDashboard>
             "Anda tidak punya akses", "error");
       }
     } else if (anpService.idKey == 9) {
-      if (username == "ADMIN" || loginname == "DRIVER" || ismixer == "true") {
+      if (allowedByServer || username == "ADMIN" || loginname == "DRIVER" || ismixer == "true") {
         final ctx = globalScaffoldKey.currentContext!;
         if (ctx != null) {
           showDialog(
@@ -6196,7 +6230,7 @@ class _ViewDashboardState extends State<ViewDashboard>
             "Anda tidak punya akses", "error");
       }
     } else if (anpService.idKey == 11) {
-      if (loginname == "DRIVER") {
+      if (loginname == "DRIVER" && !allowedByServer) {
         alert(globalScaffoldKey.currentContext!, 0, "Access Not Allowed",
             "error");
       } else {
@@ -6211,62 +6245,28 @@ class _ViewDashboardState extends State<ViewDashboard>
         });
       }
     } else if (anpService.idKey == 12) {
-      if (loginname == "DRIVER") {
-        alert(globalScaffoldKey.currentContext!, 0, "Access Not Allowed",
-            "error");
-      } else {
-        var isOK = globals.akses_pages == null
-            ? globals.akses_pages
-            : globals.akses_pages.where((x) =>
-                x == "OP" || x == "SA" || x == "FO" || username == "ADMIN");
-        if (isOK != null) {
-          if (isOK.length > 0) {
-            EasyLoading.show();
-            Timer(Duration(seconds: 1), () {
-              Navigator.pushReplacement(
-                context,
-                MaterialPageRoute(
-                    builder: (context) => FrmServiceRequestOprPM()),
-              );
-            });
-          } else {
-            _showAlert(globalScaffoldKey.currentContext!, 0,
-                "Access Not Allowed", "error");
-          }
-        } else {
-          _showAlert(globalScaffoldKey.currentContext!, 0, "Access Not Allowed",
-              "error");
-        }
-      }
+      // Menu SR (ID 12) sudah divalidasi oleh list-user-menus di atas.
+      // ROLE_ACCESS dari pengaturan web adalah sumber akses tunggal.
+      EasyLoading.show();
+      Timer(Duration(seconds: 1), () {
+        if (!mounted) return;
+        Navigator.pushReplacement(
+          context,
+          MaterialPageRoute(builder: (context) => FrmServiceRequestOprPM()),
+        );
+      });
     } else if (anpService.idKey == 13) {
-      if (loginname == "DRIVER") {
-        alert(globalScaffoldKey.currentContext!, 0, "Access Not Allowed",
-            "error");
-      } else {
-        var isOK = globals.akses_pages == null
-            ? globals.akses_pages
-            : globals.akses_pages
-                .where((x) => x == "TY" || username == "ADMIN");
-        if (isOK != null) {
-          if (isOK.length > 0) {
-            EasyLoading.show();
-            Timer(Duration(seconds: 1), () {
-              Navigator.pushReplacement(
-                context,
-                MaterialPageRoute(builder: (context) => FrmServiceRequestTms()),
-              );
-            });
-          } else {
-            _showAlert(globalScaffoldKey.currentContext!, 0,
-                "Access Not Allowed", "error");
-          }
-        } else {
-          _showAlert(globalScaffoldKey.currentContext!, 0, "Access Not Allowed",
-              "error");
-        }
-      }
+      // Route SR TMS tersedia hanya bila ID 13 dikirim API menu.
+      EasyLoading.show();
+      Timer(Duration(seconds: 1), () {
+        if (!mounted) return;
+        Navigator.pushReplacement(
+          context,
+          MaterialPageRoute(builder: (context) => FrmServiceRequestTms()),
+        );
+      });
     } else if (anpService.idKey == 40) {
-      if (loginname == "DRIVER") {
+      if (loginname == "DRIVER" && !allowedByServer) {
         alert(globalScaffoldKey.currentContext!, 0, "Access Not Allowed",
             "error");
       } else {
@@ -6274,8 +6274,8 @@ class _ViewDashboardState extends State<ViewDashboard>
             ? globals.akses_pages
             : globals.akses_pages
                 .where((x) => x == "ST" || username == "ADMIN");
-        if (isOK != null) {
-          if (isOK.length > 0) {
+        if (isOK != null || allowedByServer) {
+          if (allowedByServer || (isOK?.length ?? 0) > 0) {
             EasyLoading.show();
             Timer(Duration(seconds: 1), () {
               Navigator.pushReplacement(
@@ -6293,7 +6293,7 @@ class _ViewDashboardState extends State<ViewDashboard>
         }
       }
     } else if (anpService.idKey == 31) {
-      if (loginname == "DRIVER") {
+      if (loginname == "DRIVER" && !allowedByServer) {
         alert(globalScaffoldKey.currentContext!, 0, "Access Not Allowed",
             "error");
       } else {
@@ -6301,8 +6301,8 @@ class _ViewDashboardState extends State<ViewDashboard>
             ? globals.akses_pages
             : globals.akses_pages
                 .where((x) => x == "TY" || username == "ADMIN");
-        if (isOK != null) {
-          if (isOK.length > 0) {
+        if (isOK != null || allowedByServer) {
+          if (allowedByServer || (isOK?.length ?? 0) > 0) {
             EasyLoading.show();
             sharedPreferences = await SharedPreferences.getInstance();
             String drvid = sharedPreferences!.getString("drvid") ?? '';
@@ -6327,7 +6327,7 @@ class _ViewDashboardState extends State<ViewDashboard>
         }
       }
     } else if (anpService.idKey == 14) {
-      if (loginname == "DRIVER") {
+      if (loginname == "DRIVER" && !allowedByServer) {
         alert(globalScaffoldKey.currentContext!, 0, "Access Not Allowed",
             "error");
       } else {
@@ -6335,8 +6335,8 @@ class _ViewDashboardState extends State<ViewDashboard>
             ? globals.akses_pages
             : globals.akses_pages.where((x) =>
                 x == "IN" || x == "IR" || x == "UA" || username == "ADMIN");
-        if (isOK != null) {
-          if (isOK.length > 0) {
+        if (isOK != null || allowedByServer) {
+          if (allowedByServer || (isOK?.length ?? 0) > 0) {
             EasyLoading.show();
             Timer(Duration(seconds: 1), () {
               Navigator.pushReplacement(
@@ -6377,14 +6377,14 @@ class _ViewDashboardState extends State<ViewDashboard>
         await _openKaryawanAttendance();
       }
     } else if (anpService.idKey == 16) {
-      if (loginname == "DRIVER") {
+      if (loginname == "DRIVER" && !allowedByServer) {
         alert(globalScaffoldKey.currentContext!, 0, "Access Not Allowed",
             "error");
       } else {
         var isOK = globals.akses_pages == null
             ? globals.akses_pages
             : globals.akses_pages.where((x) => x == "OP" || x == "TI");
-        if (isOK != null) {
+        if (isOK != null || allowedByServer) {
           EasyLoading.show();
           Timer(Duration(seconds: 1), () {
             Navigator.pushReplacement(
@@ -6395,7 +6395,7 @@ class _ViewDashboardState extends State<ViewDashboard>
         }
       }
     } else if (anpService.idKey == 17) {
-      if (loginname == "DRIVER") {
+      if (loginname == "DRIVER" && !allowedByServer) {
         alert(globalScaffoldKey.currentContext!, 0, "Access Not Allowed",
             "error");
       } else {
@@ -6403,7 +6403,7 @@ class _ViewDashboardState extends State<ViewDashboard>
             ? globals.akses_pages
             : globals.akses_pages
                 .where((x) => x == "OP" || x == "IN" || x == "IR");
-        if (isOK != null) {
+        if (isOK != null || allowedByServer) {
           EasyLoading.show();
           Timer(Duration(seconds: 1), () {
             Navigator.pushReplacement(
@@ -6414,26 +6414,28 @@ class _ViewDashboardState extends State<ViewDashboard>
         }
       }
     } else if (anpService.idKey == 34) {
-      if (loginname == "DRIVER") {
-        alert(globalScaffoldKey.currentContext!, 0, "Access Not Allowed",
-            "error");
+      final hasAccess = _hasMenuAccessFromWeb(
+        anpService,
+        fallbackCheck: () =>
+            loginname.trim().toUpperCase() != "DRIVER" &&
+            (_isAdminUser || getAkses("ST")),
+      );
+      if (allowedByServer || hasAccess) {
+        EasyLoading.show();
+        Timer(Duration(seconds: 1), () {
+          if (!mounted) return;
+          if (EasyLoading.isShow) EasyLoading.dismiss();
+          Navigator.pushReplacement(
+            context,
+            MaterialPageRoute(builder: (context) => ListApprovalOpname()),
+          );
+        });
       } else {
-        var isOK = globals.akses_pages == null
-            ? globals.akses_pages
-            : globals.akses_pages
-                .where((x) => x == "ST" || username == "ADMIN");
-        if (isOK != null && isOK.length > 0) {
-          EasyLoading.show();
-          Timer(Duration(seconds: 1), () {
-            Navigator.pushReplacement(
-              context,
-              MaterialPageRoute(builder: (context) => ListApprovalOpname()),
-            );
-          });
-        }
+        _showAlert(globalScaffoldKey.currentContext ?? context, 0,
+            "Anda tidak punya akses", "error");
       }
     } else if (anpService.idKey == 18) {
-      if (loginname == "DRIVER") {
+      if (loginname == "DRIVER" && !allowedByServer) {
         alert(globalScaffoldKey.currentContext!, 0, "Access Not Allowed",
             "error");
       } else {
@@ -6441,7 +6443,7 @@ class _ViewDashboardState extends State<ViewDashboard>
             ? globals.akses_pages
             : globals.akses_pages
                 .where((x) => x == "OP" || username == 'ADMIN');
-        if (isOK != null) {
+        if (isOK != null || allowedByServer) {
           EasyLoading.show();
           Timer(Duration(seconds: 1), () {
             Navigator.pushReplacement(
@@ -6453,7 +6455,7 @@ class _ViewDashboardState extends State<ViewDashboard>
       }
     } else if (anpService.idKey == 19) {
       print('loginname ${loginname}');
-      if (loginname == "DRIVER") {
+      if (allowedByServer || loginname == "DRIVER") {
         EasyLoading.show();
         Timer(Duration(seconds: 1), () {
           Navigator.pushReplacement(
@@ -6506,7 +6508,7 @@ class _ViewDashboardState extends State<ViewDashboard>
         }
       });
     } else if (anpService.idKey == 21) {
-      if (loginname == "DRIVER") {
+      if (loginname == "DRIVER" && !allowedByServer) {
         alert(globalScaffoldKey.currentContext!, 0, "Access Not Allowed",
             "error");
       } else {
@@ -6521,7 +6523,7 @@ class _ViewDashboardState extends State<ViewDashboard>
     } else if (anpService.idKey == 32) {
       final hasAksesMk = globals.akses_pages != null &&
           globals.akses_pages.where((x) => x == "MK").isNotEmpty;
-      if (hasAksesMk || username == "ADMIN") {
+      if (allowedByServer || hasAksesMk || username == "ADMIN") {
         if (!EasyLoading.isShow) {
           EasyLoading.show();
         }
@@ -6540,7 +6542,7 @@ class _ViewDashboardState extends State<ViewDashboard>
       var isOK = globals.akses_pages == null
           ? globals.akses_pages
           : globals.akses_pages.where((x) => x == "HD");
-      if ((isOK != null && isOK.length > 0) || username == "ADMIN") {
+      if (allowedByServer || (isOK != null && isOK.length > 0) || username == "ADMIN") {
         Navigator.pushReplacement(
           context,
           MaterialPageRoute(builder: (context) => const ListApvFaceEnroll()),
@@ -6550,7 +6552,7 @@ class _ViewDashboardState extends State<ViewDashboard>
             "Anda tidak punya akses", "error");
       }
     } else if (anpService.idKey == 38) {
-      if (username == "ADMIN") {
+      if (allowedByServer || username == "ADMIN") {
         Navigator.pushReplacement(
           context,
           MaterialPageRoute(builder: (context) => const FrmTestScanLogkar()),
@@ -6560,7 +6562,7 @@ class _ViewDashboardState extends State<ViewDashboard>
             "Anda tidak punya akses", "error");
       }
     } else if (anpService.idKey == 35) {
-      if (_showAduanMenuItem()) {
+      if (allowedByServer || _showAduanMenuItem()) {
         await _refreshAduanNotifCount();
         if (!mounted) {
           return;
@@ -6584,7 +6586,7 @@ class _ViewDashboardState extends State<ViewDashboard>
         ),
       );
     } else if (anpService.idKey == 42) {
-      if (username == "ADMIN" || getAkses("OP")) {
+      if (allowedByServer || username == "ADMIN" || getAkses("OP")) {
         Navigator.push(
           context,
           MaterialPageRoute(builder: (context) => const ViewListDriverRate()),
@@ -6596,9 +6598,9 @@ class _ViewDashboardState extends State<ViewDashboard>
     } else if (anpService.idKey == 43 ||
         (anpService.title != null &&
             anpService.title!.trim().toUpperCase() == "HSE")) {
-      final bool hasHseAccess =
-          username == "ADMIN" || getAkses("HS") || getAkses("OP");
-      if (hasHseAccess) {
+      final bool hasHseAccess = username == "ADMIN" ||
+          getAkses("HS") || getAkses("HD") || getAkses("OP") || getAkses("OT");
+      if (allowedByServer || hasHseAccess) {
         Navigator.push(
           context,
           MaterialPageRoute(builder: (context) => const HseMainPage()),
@@ -6815,6 +6817,49 @@ class _ViewDashboardState extends State<ViewDashboard>
       }
     }
     return isAkses;
+  }
+
+  /// Validasi akses menu berdasarkan konfigurasi ROLE_ACCESS dari setting web.
+  bool _hasMenuAccessFromWeb(
+    AnpService anpService, {
+    bool Function()? fallbackCheck,
+  }) {
+    if (_isAdminUser) return true;
+
+    final rawRoleAccess = (anpService.roleAccess ?? '').trim();
+    if (rawRoleAccess.isNotEmpty) {
+      final allowedRoles = rawRoleAccess
+          .split(',')
+          .map((e) => e.trim().toUpperCase())
+          .where((e) => e.isNotEmpty)
+          .toSet();
+      if (allowedRoles.contains('ALL')) return true;
+
+      final upperLogin = loginname.trim().toUpperCase();
+      if (upperLogin.isNotEmpty && allowedRoles.contains(upperLogin)) {
+        return true;
+      }
+      if (ismixer == 'true' && allowedRoles.contains('MIXER')) {
+        return true;
+      }
+      final isDriverUser = upperLogin == 'DRIVER';
+      if (!isDriverUser && isMenuForeman && allowedRoles.contains('FOREMAN')) {
+        return true;
+      }
+      if (!isDriverUser) {
+        for (final role in allowedRoles) {
+          if (getAkses(role)) return true;
+        }
+      }
+      return false;
+    }
+
+    // Jika field role_access belum dikirim server, menu yang lolos filter
+    // list-user-menus dari API sudah tervalidasi di database.
+    if (anpService.fromServerMenu) {
+      return true;
+    }
+    return fallbackCheck != null ? fallbackCheck() : false;
   }
 
   Future _getAvailableBiometric() async {
@@ -8391,7 +8436,8 @@ class _ViewDashboardState extends State<ViewDashboard>
                 _buildRunningInfoBanner(),
               ],
               const SizedBox(height: 14),
-              GridView.builder(
+              if (displayList.isEmpty) _buildMenuLoadStatus(),
+              if (displayList.isNotEmpty) GridView.builder(
                 shrinkWrap: true,
                 physics: const NeverScrollableScrollPhysics(),
                 gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(

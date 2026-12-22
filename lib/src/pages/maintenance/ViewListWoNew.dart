@@ -123,7 +123,7 @@ class _ViewListWoNewState extends State<ViewListWoNew> {
     pr?.style(
       message: 'Wait...',
       borderRadius: 10.0,
-      backgroundColor: Colors.white,
+      backgroundColor: const Color(0xFFFFFAF5),
       elevation: 10.0,
       insetAnimCurve: Curves.easeInOut,
       progress: 0.0,
@@ -142,9 +142,9 @@ class _ViewListWoNewState extends State<ViewListWoNew> {
       },
       child: Scaffold(
         key: globalScaffoldKey,
-        backgroundColor: Colors.white,
+        backgroundColor: const Color(0xFFFFFAF5),
         appBar: AppBar(
-            backgroundColor: Colors.blueAccent,
+            backgroundColor: const Color(0xFFFF8C69),
             leading: IconButton(
               icon: Icon(Icons.arrow_back),
               iconSize: 20.0,
@@ -190,13 +190,19 @@ class _ViewListWoNewState extends State<ViewListWoNew> {
   Widget _buildDMSMenuDO(dynamic value, int index) {
     //print(value["drvid"]);
     return Card(
-      elevation: 8.0,
+      elevation: 2.0,
+      color: const Color(0xFFFFF8F0),
+      shadowColor: const Color(0x20FF8C69),
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(14),
+        side: const BorderSide(color: Color(0x73FFB347)),
+      ),
       margin: new EdgeInsets.symmetric(horizontal: 10.0, vertical: 6.0),
       child: Column(
         children: <Widget>[
           Container(
             width: MediaQuery.of(context).size.width,
-            decoration: BoxDecoration(color: Color.fromRGBO(230, 232, 238, .9)),
+            decoration: const BoxDecoration(color: Color(0xFFFFF4E6)),
             child: Container(
               child: ListTile(
                 contentPadding:
@@ -207,14 +213,14 @@ class _ViewListWoNewState extends State<ViewListWoNew> {
                       border: new Border(
                           right: new BorderSide(
                               width: 1.0, color: Colors.black45))),
-                  child: Icon(Icons.settings_applications, color: Colors.black),
+                  child: const Icon(Icons.description_outlined, color: Color(0xFFFF8C69)),
                 ),
                 title: Text(
                   "WOD WONUMBER : ${value['wodwonbr']}",
                   style: TextStyle(
                       color: Colors.black, fontWeight: FontWeight.bold),
                 ),
-                subtitle: Wrap(children: <Widget>[
+                subtitle: Column(crossAxisAlignment: CrossAxisAlignment.start, children: <Widget>[
                   Text("NOPOL: ${value['vhcid']}",
                       style: TextStyle(color: Colors.black)),
                   Divider(
@@ -335,7 +341,7 @@ class _ViewListWoNewState extends State<ViewListWoNew> {
                               //   },
                               //   style: ElevatedButton.styleFrom(
                               //       elevation: 0.0,
-                              //       backgroundColor: Colors.blue,
+                              //       backgroundColor: const Color(0xFFFF8C69),
                               //       padding: EdgeInsets.symmetric(
                               //           horizontal: 10, vertical: 0),
                               //       textStyle: TextStyle(
@@ -348,7 +354,7 @@ class _ViewListWoNewState extends State<ViewListWoNew> {
                       },
                       style: ElevatedButton.styleFrom(
                           elevation: 0.0,
-                          backgroundColor: Colors.deepOrangeAccent,
+                          backgroundColor: const Color(0xFFFF8C69),
                           padding: EdgeInsets.symmetric(
                               horizontal: 5, vertical: 10),
                           textStyle: TextStyle(
@@ -412,7 +418,7 @@ class _ViewListWoNewState extends State<ViewListWoNew> {
                                 },
                                 style: ElevatedButton.styleFrom(
                                     elevation: 0.0,
-                                    backgroundColor: Colors.blue,
+                                    backgroundColor: const Color(0xFFFF8C69),
                                     padding: EdgeInsets.symmetric(
                                         horizontal: 10, vertical: 10),
                                     textStyle: TextStyle(
@@ -425,7 +431,7 @@ class _ViewListWoNewState extends State<ViewListWoNew> {
                       },
                       style: ElevatedButton.styleFrom(
                           elevation: 0.0,
-                          backgroundColor: Colors.blueAccent,
+                          backgroundColor: const Color(0xFFFF8C69),
                           padding: EdgeInsets.symmetric(
                               horizontal: 5, vertical: 0),
                           textStyle: TextStyle(

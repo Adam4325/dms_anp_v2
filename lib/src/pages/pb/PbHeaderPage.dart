@@ -1,6 +1,7 @@
 import 'package:dms_anp/src/Helper/Provider.dart';
 import 'package:dms_anp/src/pages/ViewDashboard.dart';
 import 'package:dms_anp/src/pages/pb/PbDetail.dart';
+import 'package:dms_anp/src/pages/pb/PrCreateTab.dart';
 import 'package:flutter/material.dart';
 import 'package:dms_anp/src/pages/pb/PbViewDetailApproved.dart';
 import 'package:flutter_easyloading/flutter_easyloading.dart';
@@ -415,7 +416,7 @@ class _PbHeaderPageState extends State<PbHeaderPage> {
       },
       child: DefaultTabController(
         key: globalScaffoldKey,
-        length: 3,
+        length: 4,
         child: Scaffold(
           backgroundColor: backgroundColor,
           appBar: AppBar(
@@ -441,7 +442,7 @@ class _PbHeaderPageState extends State<PbHeaderPage> {
               labelStyle: const TextStyle(fontWeight: FontWeight.w600, fontSize: 12),
               unselectedLabelStyle: const TextStyle(fontWeight: FontWeight.w500, fontSize: 12),
               onTap: (index) async {
-                if (index == 1) {
+                if (index == 3) {
                   if (!EasyLoading.isShow) {
                     EasyLoading.show();
                   }
@@ -449,7 +450,7 @@ class _PbHeaderPageState extends State<PbHeaderPage> {
                   if (EasyLoading.isShow) {
                     EasyLoading.dismiss();
                   }
-                } else if (index == 2) {
+                } else if (index == 1) {
                   if (!EasyLoading.isShow) {
                     EasyLoading.show();
                   }
@@ -461,6 +462,14 @@ class _PbHeaderPageState extends State<PbHeaderPage> {
               },
               tabs: const [
                 Tab(
+                  icon: Icon(Icons.add_circle_outline, size: 20, color: Colors.white),
+                  text: 'Create PR',
+                ),
+                Tab(
+                  icon: Icon(Icons.check_circle_outline, size: 20, color: Colors.white),
+                  text: 'PR Approved',
+                ),
+                Tab(
                   icon: Icon(Icons.pending_actions_outlined, size: 20, color: Colors.white),
                   text: 'Outstanding PR',
                 ),
@@ -468,166 +477,12 @@ class _PbHeaderPageState extends State<PbHeaderPage> {
                   icon: Icon(Icons.assignment_outlined, size: 20, color: Colors.white),
                   text: 'Outstanding PO',
                 ),
-                Tab(
-                  icon: Icon(Icons.check_circle_outline, size: 20, color: Colors.white),
-                  text: 'PR Approved',
-                ),
               ],
             ),
           ),
           body: TabBarView(
             children: [
-              Column(
-                children: <Widget>[
-                  buildSearchFieldOutstandingPr(),
-                  Expanded(
-                    child: isLoadingOutstandingPr
-                        ? Center(
-                            child: CircularProgressIndicator(color: primaryOrange))
-                        : outstandingPrList.isEmpty
-                            ? Center(
-                                child: Text("Tidak ada data",
-                                    style: TextStyle(color: Colors.grey)))
-                            : ListView.builder(
-                                padding: const EdgeInsets.symmetric(
-                                    horizontal: 8, vertical: 4),
-                                itemCount: outstandingPrList.length,
-                                itemBuilder: (context, index) {
-                                  final pr = outstandingPrList[index];
-                                  final pbnbr = _j(pr, ['pbnbr', 'PBNBR']);
-                                  return _pmListCard(
-                                    title: pbnbr,
-                                    trailing: _badge("PR",
-                                        bg: const Color(0xFFE3F2FD),
-                                        fg: const Color(0xFF1565C0)),
-                                    children: [
-                                      _kv("PBDATE",
-                                          _j(pr, ['pbdate', 'PBDATE'])),
-                                      _kv("PBNBR", pbnbr),
-                                      _kv("typepb",
-                                          _j(pr, ['typepb', 'typepb'])),
-                                      _kv(
-                                          "TOWAREHOUSE",
-                                          _j(pr, [
-                                            'towarehouse',
-                                            'TOWAREHOUSE'
-                                          ])),
-                                      _kv("PBNOTES",
-                                          _j(pr, ['pbnotes', 'PBNOTES'])),
-                                      _kv(
-                                          "CREATED_USER",
-                                          _j(pr, [
-                                            'created_user',
-                                            'CREATED_USER'
-                                          ])),
-                                      _kv(
-                                          "CREATED_DATETIME",
-                                          _j(pr, [
-                                            'created_datetime',
-                                            'CREATED_DATETIME'
-                                          ])),
-                                    ],
-                                    action: Row(
-                                      children: [
-                                        ElevatedButton.icon(
-                                          icon: const Icon(
-                                              Icons.visibility_outlined,
-                                              size: 16,
-                                              color: Colors.white),
-                                          label: const Text("View Detail",
-                                              style: TextStyle(
-                                                  fontSize: 12,
-                                                  fontWeight: FontWeight.bold,
-                                                  color: Colors.white)),
-                                          style: pmBtnStyle(accentOrange),
-                                          onPressed: () {
-                                            _showOutstandingPrDetailDialog(
-                                                pbnbr);
-                                          },
-                                        ),
-                                      ],
-                                    ),
-                                  );
-                                },
-                              ),
-                  ),
-                ],
-              ),
-              Column(
-                children: <Widget>[
-                  buildSearchField(),
-                  Expanded(
-                    child: isLoading
-                        ? Center(
-                            child:
-                                CircularProgressIndicator(color: primaryOrange))
-                        : pbList.isEmpty
-                            ? Center(
-                                child: Text("Tidak ada data",
-                                    style: TextStyle(color: Colors.grey)))
-                            : ListView.builder(
-                                padding: const EdgeInsets.symmetric(
-                                    horizontal: 8, vertical: 4),
-                                itemCount: pbList.length,
-                                itemBuilder: (context, index) {
-                                  var po = pbList[index];
-                                  final poNbr = (po['ponbr'] ??
-                                          po['pbnbr'] ??
-                                          '')
-                                      .toString();
-                                  final poDate = (po['podate'] ??
-                                          po['pbdate'] ??
-                                          '')
-                                      .toString();
-                                  return _pmListCard(
-                                    title: poNbr,
-                                    trailing: _badge("OUTSTANDING",
-                                        bg: const Color(0xFFFFF3E0),
-                                        fg: const Color(0xFFE65100)),
-                                    children: [
-                                      _kv("CpyName",
-                                          (po['cpyname'] ?? '').toString()),
-                                      _kv("PoNBR", poNbr),
-                                      _kv("Warehouse",
-                                          (po['towarehouse'] ?? '').toString()),
-                                      _kv("Po Date", poDate),
-                                      _kv("Loc",
-                                          (po['locid'] ?? '').toString()),
-                                      _kv("Notes",
-                                          (po['notes'] ?? '').toString()),
-                                    ],
-                                    action: Row(
-                                      children: [
-                                        ElevatedButton.icon(
-                                          icon: const Icon(Icons.info_outline,
-                                              size: 16, color: Colors.white),
-                                          label: const Text("Detail",
-                                              style: TextStyle(
-                                                  fontSize: 12,
-                                                  fontWeight: FontWeight.bold,
-                                                  color: Colors.white)),
-                                          style: pmBtnStyle(accentOrange),
-                                          onPressed: () {
-                                            if (!EasyLoading.isShow) {
-                                              EasyLoading.show();
-                                            }
-                                            Navigator.push(
-                                              context,
-                                              MaterialPageRoute(
-                                                builder: (context) =>
-                                                    PbDetail(pbnbr: poNbr),
-                                              ),
-                                            );
-                                          },
-                                        ),
-                                      ],
-                                    ),
-                                  );
-                                },
-                              ),
-                  ),
-                ],
-              ),
+              const PrCreateTab(),
               Column(
                 children: <Widget>[
                   buildSearchFieldApproved(),
@@ -852,7 +707,157 @@ class _PbHeaderPageState extends State<PbHeaderPage> {
                   ),
                 ],
               ),
-
+              Column(
+                children: <Widget>[
+                  buildSearchFieldOutstandingPr(),
+                  Expanded(
+                    child: isLoadingOutstandingPr
+                        ? Center(
+                            child: CircularProgressIndicator(color: primaryOrange))
+                        : outstandingPrList.isEmpty
+                            ? Center(
+                                child: Text("Tidak ada data",
+                                    style: TextStyle(color: Colors.grey)))
+                            : ListView.builder(
+                                padding: const EdgeInsets.symmetric(
+                                    horizontal: 8, vertical: 4),
+                                itemCount: outstandingPrList.length,
+                                itemBuilder: (context, index) {
+                                  final pr = outstandingPrList[index];
+                                  final pbnbr = _j(pr, ['pbnbr', 'PBNBR']);
+                                  return _pmListCard(
+                                    title: pbnbr,
+                                    trailing: _badge("PR",
+                                        bg: const Color(0xFFE3F2FD),
+                                        fg: const Color(0xFF1565C0)),
+                                    children: [
+                                      _kv("PBDATE",
+                                          _j(pr, ['pbdate', 'PBDATE'])),
+                                      _kv("PBNBR", pbnbr),
+                                      _kv("typepb",
+                                          _j(pr, ['typepb', 'typepb'])),
+                                      _kv(
+                                          "TOWAREHOUSE",
+                                          _j(pr, [
+                                            'towarehouse',
+                                            'TOWAREHOUSE'
+                                          ])),
+                                      _kv("PBNOTES",
+                                          _j(pr, ['pbnotes', 'PBNOTES'])),
+                                      _kv(
+                                          "CREATED_USER",
+                                          _j(pr, [
+                                            'created_user',
+                                            'CREATED_USER'
+                                          ])),
+                                      _kv(
+                                          "CREATED_DATETIME",
+                                          _j(pr, [
+                                            'created_datetime',
+                                            'CREATED_DATETIME'
+                                          ])),
+                                    ],
+                                    action: Row(
+                                      children: [
+                                        ElevatedButton.icon(
+                                          icon: const Icon(
+                                              Icons.visibility_outlined,
+                                              size: 16,
+                                              color: Colors.white),
+                                          label: const Text("View Detail",
+                                              style: TextStyle(
+                                                  fontSize: 12,
+                                                  fontWeight: FontWeight.bold,
+                                                  color: Colors.white)),
+                                          style: pmBtnStyle(accentOrange),
+                                          onPressed: () {
+                                            _showOutstandingPrDetailDialog(
+                                                pbnbr);
+                                          },
+                                        ),
+                                      ],
+                                    ),
+                                  );
+                                },
+                              ),
+                  ),
+                ],
+              ),
+              Column(
+                children: <Widget>[
+                  buildSearchField(),
+                  Expanded(
+                    child: isLoading
+                        ? Center(
+                            child:
+                                CircularProgressIndicator(color: primaryOrange))
+                        : pbList.isEmpty
+                            ? Center(
+                                child: Text("Tidak ada data",
+                                    style: TextStyle(color: Colors.grey)))
+                            : ListView.builder(
+                                padding: const EdgeInsets.symmetric(
+                                    horizontal: 8, vertical: 4),
+                                itemCount: pbList.length,
+                                itemBuilder: (context, index) {
+                                  var po = pbList[index];
+                                  final poNbr = (po['ponbr'] ??
+                                          po['pbnbr'] ??
+                                          '')
+                                      .toString();
+                                  final poDate = (po['podate'] ??
+                                          po['pbdate'] ??
+                                          '')
+                                      .toString();
+                                  return _pmListCard(
+                                    title: poNbr,
+                                    trailing: _badge("OUTSTANDING",
+                                        bg: const Color(0xFFFFF3E0),
+                                        fg: const Color(0xFFE65100)),
+                                    children: [
+                                      _kv("CpyName",
+                                          (po['cpyname'] ?? '').toString()),
+                                      _kv("PoNBR", poNbr),
+                                      _kv("Warehouse",
+                                          (po['towarehouse'] ?? '').toString()),
+                                      _kv("Po Date", poDate),
+                                      _kv("Loc",
+                                          (po['locid'] ?? '').toString()),
+                                      _kv("Notes",
+                                          (po['notes'] ?? '').toString()),
+                                    ],
+                                    action: Row(
+                                      children: [
+                                        ElevatedButton.icon(
+                                          icon: const Icon(Icons.info_outline,
+                                              size: 16, color: Colors.white),
+                                          label: const Text("Detail",
+                                              style: TextStyle(
+                                                  fontSize: 12,
+                                                  fontWeight: FontWeight.bold,
+                                                  color: Colors.white)),
+                                          style: pmBtnStyle(accentOrange),
+                                          onPressed: () {
+                                            if (!EasyLoading.isShow) {
+                                              EasyLoading.show();
+                                            }
+                                            Navigator.push(
+                                              context,
+                                              MaterialPageRoute(
+                                                builder: (context) =>
+                                                    PbDetail(pbnbr: poNbr),
+                                              ),
+                                            );
+                                          },
+                                        ),
+                                      ],
+                                    ),
+                                  );
+                                },
+                              ),
+                  ),
+                ],
+              ),
             ],
           ),
         ),

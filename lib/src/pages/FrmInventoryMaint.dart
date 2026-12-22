@@ -419,7 +419,7 @@ class _FrmInventoryMaintState extends State<FrmInventoryMaint> {
                     },
                     style: ElevatedButton.styleFrom(
                         elevation: 0.0,
-                        backgroundColor: Colors.blue,
+                        backgroundColor: const Color(0xFFFF8C69),
                         padding:
                             EdgeInsets.symmetric(horizontal: 5, vertical: 0),
                         textStyle: TextStyle(
@@ -736,7 +736,7 @@ class _FrmInventoryMaintState extends State<FrmInventoryMaint> {
         body: Container(
           key: globalScaffoldKey, //scafoldGlobal,
           constraints: BoxConstraints.expand(),
-          color: HexColor("#f0eff4"),
+          color: const Color(0xFFFFFAF5),
           child: Stack(
             children: <Widget>[
               ImgHeader1(context),

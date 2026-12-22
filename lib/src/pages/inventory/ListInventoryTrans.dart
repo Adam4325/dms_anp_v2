@@ -7,6 +7,7 @@ import 'package:dms_anp/src/flusbar.dart';
 import 'package:dms_anp/src/pages/ViewDashboard.dart';
 import 'package:dms_anp/src/pages/inventory/FrmInventory.dart';
 import 'package:dms_anp/src/pages/inventory/ListInventory.dart';
+import 'package:dms_anp/src/pages/other_menu_style.dart';
 import 'package:flutter/material.dart';
 import 'package:http/http.dart' as http;
 import 'package:dms_anp/src/Helper/globals.dart' as globals;
@@ -85,6 +86,9 @@ class _ListInventoryTransState extends State<ListInventoryTrans> {
                       title: TextField(
                         controller: _txtSearch,
                         decoration: InputDecoration(
+                          filled: false,
+                          enabledBorder: InputBorder.none,
+                          focusedBorder: InputBorder.none,
                           hintText: 'Trx Inventory number',
                           hintStyle: TextStyle(
                             color: Colors.white,
@@ -186,13 +190,19 @@ class _ListInventoryTransState extends State<ListInventoryTrans> {
   Widget listItemBuilder(value, int index) {
     //print(value["drvid"]);
     return Card(
-      elevation: 8.0,
+      elevation: 2.0,
+      color: const Color(0xFFFFF8F0),
+      shadowColor: const Color(0x20FF8C69),
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(14),
+        side: const BorderSide(color: Color(0x73FFB347)),
+      ),
       margin: new EdgeInsets.symmetric(horizontal: 10.0, vertical: 6.0),
       child: Column(
         children: <Widget>[
           Container(
             width: MediaQuery.of(context).size.width,
-            decoration: BoxDecoration(color: Color.fromRGBO(230, 232, 238, .9)),
+            decoration: const BoxDecoration(color: Color(0xFFFFF4E6)),
             child: Container(
               child: ListTile(
                   contentPadding:
@@ -203,7 +213,7 @@ class _ListInventoryTransState extends State<ListInventoryTrans> {
                         border: new Border(
                             right: new BorderSide(
                                 width: 1.0, color: Colors.black45))),
-                    child: Icon(Icons.settings, color: Colors.black),
+                    child: const Icon(Icons.inventory_2_outlined, color: Color(0xFFFF8C69)),
                   ),
 
                   title: Text(
@@ -211,7 +221,7 @@ class _ListInventoryTransState extends State<ListInventoryTrans> {
                     style: TextStyle(
                         color: Colors.black, fontWeight: FontWeight.bold),
                   ),
-                  subtitle: Wrap(children: <Widget>[
+                  subtitle: Column(crossAxisAlignment: CrossAxisAlignment.start, children: <Widget>[
                     Text(
                         "Nopol: ${value['nopol']}",
                         style: TextStyle(color: Colors.black)),
@@ -249,7 +259,7 @@ class _ListInventoryTransState extends State<ListInventoryTrans> {
           Container(
             width: MediaQuery.of(context).size.width,
             padding: EdgeInsets.all(10.0),
-            decoration: BoxDecoration(color: Color.fromRGBO(230, 232, 238, .9)),
+            decoration: const BoxDecoration(color: Color(0xFFFFF4E6)),
             child: Container(
               child: Row(children: <Widget>[
                 Expanded(
@@ -269,11 +279,11 @@ class _ListInventoryTransState extends State<ListInventoryTrans> {
                     Navigator.pushReplacement(
                         context,
                         MaterialPageRoute(
-                            builder: (context) => FrmInventory(invTrxStatusBarang: '',)));
+                            builder: (context) => OtherMenuStyle.wrap(context, FrmInventory(invTrxStatusBarang: '',))));
                   },
                   style: ElevatedButton.styleFrom(
                       elevation: 0.0,
-                      backgroundColor: Colors.lightBlueAccent,
+                      backgroundColor: const Color(0xFFFFB347),
                       padding: EdgeInsets.symmetric(horizontal: 5, vertical: 0),
                       textStyle:
                           TextStyle(fontSize: 12, fontWeight: FontWeight.bold)),
@@ -297,11 +307,11 @@ class _ListInventoryTransState extends State<ListInventoryTrans> {
                     Navigator.pushReplacement(
                         context,
                         MaterialPageRoute(
-                            builder: (context) => ListInventory()));
+                            builder: (context) => OtherMenuStyle.wrap(context, ListInventory())));
                   },
                   style: ElevatedButton.styleFrom(
                       elevation: 0.0,
-                      backgroundColor: Colors.lightBlueAccent,
+                      backgroundColor: const Color(0xFFFFB347),
                       padding:
                           EdgeInsets.symmetric(horizontal: 10, vertical: 10),
                       textStyle:

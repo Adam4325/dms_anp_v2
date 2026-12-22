@@ -9,6 +9,7 @@ import 'package:dms_anp/src/pages/inventory/FrmInventory.dart';
 import 'package:dms_anp/src/pages/maintenance/ViewListWoMCN.dart';
 import 'package:dms_anp/src/pages/maintenance/ViewListWoMcByForeMan.dart';
 import 'package:flutter/material.dart';
+import 'package:dms_anp/src/pages/other_menu_style.dart';
 import 'package:http/http.dart' as http;
 import 'package:dms_anp/src/Helper/globals.dart' as globals;
 import 'package:dms_anp/src/widgets/simple_paginator.dart';
@@ -50,7 +51,7 @@ class _ListInventoryMaintState extends State<ListInventoryMaint> {
   _goBack(BuildContext context) {
     if (widget.widget_formen != null && widget.widget_formen == "true") {
       Navigator.pushReplacement(context,
-          MaterialPageRoute(builder: (context) => ViewListWoMcByForeMan()));
+          MaterialPageRoute(builder: (context) => OtherMenuStyle.wrap(context, ViewListWoMcByForeMan())));
     } else {
       Navigator.pushReplacement(
           context, MaterialPageRoute(builder: (context) => ViewListWoMCN()));
@@ -261,7 +262,7 @@ class _ListInventoryMaintState extends State<ListInventoryMaint> {
                     right: BorderSide(width: 1.0, color: Colors.black26),
                   ),
                 ),
-                child: Icon(Icons.settings_applications, color: darkOrange),
+                child: Icon(Icons.description_outlined, color: darkOrange),
               ),
               title: Text(
                 "ItemID: ${value['ititemid']}",
@@ -334,11 +335,11 @@ class _ListInventoryMaintState extends State<ListInventoryMaint> {
                       Navigator.pushReplacement(
                         context,
                         MaterialPageRoute(
-                            builder: (context) => FrmInventoryMaint(
+                            builder: (context) => OtherMenuStyle.wrap(context, FrmInventoryMaint(
                                   wo_number: value['wonumber']!,
                                   widget_formen: widget.widget_formen,
                                   itdinvtrannbr: value['itdinvtrannbr']!
-                                )),
+                                ))),
                       );
                     },
                     style: ElevatedButton.styleFrom(

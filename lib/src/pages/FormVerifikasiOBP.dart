@@ -178,23 +178,26 @@ class _FrmVerifikasiObpState extends State<FrmVerifikasiObp> {
             context, MaterialPageRoute(builder: (context) => ViewListObp()));
       },
       child: Scaffold(
+        backgroundColor: const Color(0xFFFFFAF5),
         appBar: AppBar(
-            backgroundColor: Colors.blueAccent,
+            backgroundColor: const Color(0xFFFF8C69),
+            foregroundColor: Colors.white,
+            elevation: 2,
             leading: IconButton(
-              icon: const Icon(Icons.arrow_back),
+              icon: const Icon(Icons.arrow_back, color: Colors.white),
               iconSize: 20.0,
               onPressed: () {
                 _goBack(context);
               },
             ),
             centerTitle: true,
-            title: const Text('Verifikasi OBP')),
+            title: const Text('Verifikasi OBP', style: TextStyle(color: Colors.white, fontWeight: FontWeight.w600, fontSize: 18))),
         body: Container(
           key: globalScaffoldKey,
           constraints: BoxConstraints.expand(),
           padding:
               const EdgeInsets.only(left: 10, right: 10, top: 5, bottom: 2),
-          color: HexColor("#f0eff4"),
+          color: const Color(0xFFFFFAF5),
           child: SingleChildScrollView(
             //scrollDirection: Axis.horizontal,
             child: Column(
@@ -205,10 +208,10 @@ class _FrmVerifikasiObpState extends State<FrmVerifikasiObp> {
                     readOnly: true,
                     controller: txtDriverName,
                     decoration: const InputDecoration(
-                        hintText: "Driver Name",
-                        border: OutlineInputBorder(),
+                        labelText: "Driver Name",
+                        border: const OutlineInputBorder(borderRadius: BorderRadius.all(Radius.circular(12)), borderSide: BorderSide(color: Color(0x73FFB347))),
                         filled: true,
-                        fillColor: Colors.grey),
+                        fillColor: Color(0xFFFFF4E6)),
                   ),
                 ),
                 Container(
@@ -217,10 +220,10 @@ class _FrmVerifikasiObpState extends State<FrmVerifikasiObp> {
                     readOnly: true,
                     controller: txtNopol,
                     decoration: const InputDecoration(
-                        hintText: "NoPol",
-                        border: OutlineInputBorder(),
+                        labelText: "NoPol",
+                        border: const OutlineInputBorder(borderRadius: BorderRadius.all(Radius.circular(12)), borderSide: BorderSide(color: Color(0x73FFB347))),
                         filled: true,
-                        fillColor: Colors.grey),
+                        fillColor: Color(0xFFFFF4E6)),
                   ),
                 ),
                 Container(
@@ -229,10 +232,10 @@ class _FrmVerifikasiObpState extends State<FrmVerifikasiObp> {
                     readOnly: true,
                     controller: txtBpNBR,
                     decoration: const InputDecoration(
-                        hintText: "BP Number",
-                        border: OutlineInputBorder(),
+                        labelText: "BP Number",
+                        border: const OutlineInputBorder(borderRadius: BorderRadius.all(Radius.circular(12)), borderSide: BorderSide(color: Color(0x73FFB347))),
                         filled: true,
-                        fillColor: Colors.grey),
+                        fillColor: Color(0xFFFFF4E6)),
                   ),
                 ),
                 // SmartSelect<String>.single(
@@ -488,7 +491,7 @@ class _FrmVerifikasiObpState extends State<FrmVerifikasiObp> {
                                   },
                                   style: ElevatedButton.styleFrom(
                                       elevation: 0.0,
-                                      backgroundColor: Colors.blue,
+                                      backgroundColor: const Color(0xFFFF8C69),
                                       padding: EdgeInsets.symmetric(
                                           horizontal: 10, vertical: 0),
                                       textStyle: TextStyle(
@@ -501,7 +504,7 @@ class _FrmVerifikasiObpState extends State<FrmVerifikasiObp> {
                         },
                         style: ElevatedButton.styleFrom(
                             elevation: 0.0,
-                            backgroundColor: Colors.blueAccent,
+                            backgroundColor: const Color(0xFFFF8C69),
                             padding: EdgeInsets.symmetric(
                                 horizontal: 5, vertical: 0),
                             textStyle: TextStyle(

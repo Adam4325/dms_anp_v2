@@ -121,16 +121,17 @@ class RegisterNewDriverstate extends State<RegisterNewDriver> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
+        backgroundColor: const Color(0xFFFFFAF5),
         appBar: AppBar(
           leading: IconButton(
-            icon: Icon(Icons.arrow_back),
+            icon: const Icon(Icons.arrow_back, color: Colors.white),
             iconSize: 20.0,
             onPressed: () {
               //_goBack(context);
             },
           ),
-          title: Text("Register New Driver"),
-          backgroundColor: Colors.blue,
+          title: const Text("Register New Driver", style: TextStyle(color: Colors.white, fontWeight: FontWeight.w600, fontSize: 18)),
+          backgroundColor: const Color(0xFFFF8C69),
         ),
         body: getBody(),
         bottomNavigationBar: _buildBottomBar());
@@ -139,7 +140,7 @@ class RegisterNewDriverstate extends State<RegisterNewDriver> {
   Widget _buildBottomBar() {
     return CustomAnimatedBottomBar(
       containerHeight: 70,
-      backgroundColor: Colors.black,
+      backgroundColor: const Color(0xFFFFF8F0),
       selectedIndex: _currentIndex,
       showElevation: true,
       itemCornerRadius: 24,
@@ -149,35 +150,35 @@ class RegisterNewDriverstate extends State<RegisterNewDriver> {
         BottomNavyBarItem(
           icon: Icon(Icons.people),
           title: Text('Biodata'),
-          activeColor: Colors.blueAccent,
+          activeColor: const Color(0xFFFF8C69),
           inactiveColor: _inactiveColor,
           textAlign: TextAlign.center,
         ),
         BottomNavyBarItem(
           icon: Icon(Icons.book),
           title: Text('Pendidikan'),
-          activeColor: Colors.blueAccent,
+          activeColor: const Color(0xFFFF8C69),
           inactiveColor: _inactiveColor,
           textAlign: TextAlign.center,
         ),
         BottomNavyBarItem(
           icon: Icon(Icons.card_membership),
           title: Text('Identitas'),
-          activeColor: Colors.blueAccent,
+          activeColor: const Color(0xFFFF8C69),
           inactiveColor: _inactiveColor,
           textAlign: TextAlign.center,
         ),
         BottomNavyBarItem(
           icon: Icon(Icons.family_restroom),
           title: Text('Keluarga'),
-          activeColor: Colors.blueAccent,
+          activeColor: const Color(0xFFFF8C69),
           inactiveColor: _inactiveColor,
           textAlign: TextAlign.center,
         ),
         BottomNavyBarItem(
           icon: Icon(Icons.devices_other),
           title: Text('Lainnya'),
-          activeColor: Colors.blue,
+          activeColor: const Color(0xFFFF8C69),
           inactiveColor: _inactiveColor,
           textAlign: TextAlign.center,
         ),
@@ -190,10 +191,10 @@ class RegisterNewDriverstate extends State<RegisterNewDriver> {
       Container(
         margin: EdgeInsets.all(10.0),
         decoration: BoxDecoration(
-          borderRadius: BorderRadius.circular(10),
-          color: Colors.white,
+          borderRadius: BorderRadius.circular(16),
+          color: const Color(0xFFFFF8F0),
           boxShadow: [
-            BoxShadow(color: Colors.blue, spreadRadius: 1),
+            const BoxShadow(color: Color(0x20FF8C69), blurRadius: 10, offset: Offset(0, 4)),
           ],
         ),
         height: MediaQuery.of(context).size.height,
@@ -204,7 +205,7 @@ class RegisterNewDriverstate extends State<RegisterNewDriver> {
               Container(
                 margin: EdgeInsets.all(10.0),
                 child: TextField(
-                  cursorColor: Colors.black,
+                  cursorColor: const Color(0xFFFF8C69),
                   style: TextStyle(color: Colors.grey.shade800),
                   controller: txtDriverName,
                   keyboardType: TextInputType.text,
@@ -213,14 +214,14 @@ class RegisterNewDriverstate extends State<RegisterNewDriver> {
                     filled: true,
                     isDense: true,
                     labelText: "Driver name",
-                    contentPadding: EdgeInsets.all(5.0),
+                    contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
                   ),
                 ),
               ),
               Container(
                 margin: EdgeInsets.all(10.0),
                 child: TextField(
-                  cursorColor: Colors.black,
+                  cursorColor: const Color(0xFFFF8C69),
                   style: TextStyle(color: Colors.grey.shade800),
                   controller: txtNickName,
                   keyboardType: TextInputType.text,
@@ -229,7 +230,7 @@ class RegisterNewDriverstate extends State<RegisterNewDriver> {
                     filled: true,
                     isDense: true,
                     labelText: "Nick Name",
-                    contentPadding: EdgeInsets.all(5.0),
+                    contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
                   ),
                 ),
               ),
@@ -264,7 +265,7 @@ class RegisterNewDriverstate extends State<RegisterNewDriver> {
               Container(
                 margin: EdgeInsets.all(10.0),
                 child: TextField(
-                  cursorColor: Colors.black,
+                  cursorColor: const Color(0xFFFF8C69),
                   style: TextStyle(color: Colors.grey.shade800),
                   controller: txtTempatLahir,
                   keyboardType: TextInputType.text,
@@ -273,14 +274,14 @@ class RegisterNewDriverstate extends State<RegisterNewDriver> {
                     filled: true,
                     isDense: true,
                     labelText: "Tempat Lahir",
-                    contentPadding: EdgeInsets.all(5.0),
+                    contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
                   ),
                 ),
               ),
               Container(
                 margin: EdgeInsets.all(10.0),
                 child: TextField(
-                  cursorColor: Colors.black,
+                  cursorColor: const Color(0xFFFF8C69),
                   style: TextStyle(color: Colors.grey.shade800),
                   controller: txtAddress,
                   keyboardType: TextInputType.text,
@@ -289,14 +290,14 @@ class RegisterNewDriverstate extends State<RegisterNewDriver> {
                     filled: true,
                     isDense: true,
                     labelText: "Address",
-                    contentPadding: EdgeInsets.all(5.0),
+                    contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
                   ),
                 ),
               ),
               Container(
                 margin: EdgeInsets.all(10.0),
                 child: TextField(
-                  cursorColor: Colors.black,
+                  cursorColor: const Color(0xFFFF8C69),
                   style: TextStyle(color: Colors.grey.shade800),
                   controller: txtEmail,
                   keyboardType: TextInputType.text,
@@ -305,14 +306,14 @@ class RegisterNewDriverstate extends State<RegisterNewDriver> {
                     filled: true,
                     isDense: true,
                     labelText: "Email",
-                    contentPadding: EdgeInsets.all(5.0),
+                    contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
                   ),
                 ),
               ),
               Container(
                 margin: EdgeInsets.all(10.0),
                 child: TextField(
-                  cursorColor: Colors.black,
+                  cursorColor: const Color(0xFFFF8C69),
                   style: TextStyle(color: Colors.grey.shade800),
                   controller: txtProvinsi,
                   keyboardType: TextInputType.text,
@@ -321,14 +322,14 @@ class RegisterNewDriverstate extends State<RegisterNewDriver> {
                     filled: true,
                     isDense: true,
                     labelText: "Provinsi",
-                    contentPadding: EdgeInsets.all(5.0),
+                    contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
                   ),
                 ),
               ),
               Container(
                 margin: EdgeInsets.all(10.0),
                 child: TextField(
-                  cursorColor: Colors.black,
+                  cursorColor: const Color(0xFFFF8C69),
                   style: TextStyle(color: Colors.grey.shade800),
                   controller: txtCity,
                   keyboardType: TextInputType.text,
@@ -337,7 +338,7 @@ class RegisterNewDriverstate extends State<RegisterNewDriver> {
                     filled: true,
                     isDense: true,
                     labelText: "Kota",
-                    contentPadding: EdgeInsets.all(5.0),
+                    contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
                   ),
                 ),
               ),
@@ -348,10 +349,10 @@ class RegisterNewDriverstate extends State<RegisterNewDriver> {
       Container(
         margin: EdgeInsets.all(10.0),
         decoration: BoxDecoration(
-          borderRadius: BorderRadius.circular(10),
-          color: Colors.white,
+          borderRadius: BorderRadius.circular(16),
+          color: const Color(0xFFFFF8F0),
           boxShadow: [
-            BoxShadow(color: Colors.blue, spreadRadius: 1),
+            const BoxShadow(color: Color(0x20FF8C69), blurRadius: 10, offset: Offset(0, 4)),
           ],
         ),
         height: MediaQuery.of(context).size.height,
@@ -362,7 +363,7 @@ class RegisterNewDriverstate extends State<RegisterNewDriver> {
               Container(
                 margin: EdgeInsets.all(10.0),
                 child: TextField(
-                  cursorColor: Colors.black,
+                  cursorColor: const Color(0xFFFF8C69),
                   style: TextStyle(color: Colors.grey.shade800),
                   controller: txtPendidikan,
                   keyboardType: TextInputType.text,
@@ -371,7 +372,7 @@ class RegisterNewDriverstate extends State<RegisterNewDriver> {
                     filled: true,
                     isDense: true,
                     labelText: "Pendidikan",
-                    contentPadding: EdgeInsets.all(5.0),
+                    contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
                   ),
                 ),
               ),
@@ -434,7 +435,7 @@ class RegisterNewDriverstate extends State<RegisterNewDriver> {
               Container(
                 margin: EdgeInsets.all(10.0),
                 child: TextField(
-                  cursorColor: Colors.black,
+                  cursorColor: const Color(0xFFFF8C69),
                   style: TextStyle(color: Colors.grey.shade800),
                   controller: txtAddress,
                   keyboardType: TextInputType.text,
@@ -443,14 +444,14 @@ class RegisterNewDriverstate extends State<RegisterNewDriver> {
                     filled: true,
                     isDense: true,
                     labelText: "Address",
-                    contentPadding: EdgeInsets.all(5.0),
+                    contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
                   ),
                 ),
               ),
               Container(
                 margin: EdgeInsets.all(10.0),
                 child: TextField(
-                  cursorColor: Colors.black,
+                  cursorColor: const Color(0xFFFF8C69),
                   style: TextStyle(color: Colors.grey.shade800),
                   controller: txtEmail,
                   keyboardType: TextInputType.text,
@@ -459,14 +460,14 @@ class RegisterNewDriverstate extends State<RegisterNewDriver> {
                     filled: true,
                     isDense: true,
                     labelText: "Email",
-                    contentPadding: EdgeInsets.all(5.0),
+                    contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
                   ),
                 ),
               ),
               Container(
                 margin: EdgeInsets.all(10.0),
                 child: TextField(
-                  cursorColor: Colors.black,
+                  cursorColor: const Color(0xFFFF8C69),
                   style: TextStyle(color: Colors.grey.shade800),
                   controller: txtProvinsi,
                   keyboardType: TextInputType.text,
@@ -475,14 +476,14 @@ class RegisterNewDriverstate extends State<RegisterNewDriver> {
                     filled: true,
                     isDense: true,
                     labelText: "Provinsi",
-                    contentPadding: EdgeInsets.all(5.0),
+                    contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
                   ),
                 ),
               ),
               Container(
                 margin: EdgeInsets.all(10.0),
                 child: TextField(
-                  cursorColor: Colors.black,
+                  cursorColor: const Color(0xFFFF8C69),
                   style: TextStyle(color: Colors.grey.shade800),
                   controller: txtCity,
                   keyboardType: TextInputType.text,
@@ -491,7 +492,7 @@ class RegisterNewDriverstate extends State<RegisterNewDriver> {
                     filled: true,
                     isDense: true,
                     labelText: "Kota",
-                    contentPadding: EdgeInsets.all(5.0),
+                    contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
                   ),
                 ),
               ),
@@ -502,10 +503,10 @@ class RegisterNewDriverstate extends State<RegisterNewDriver> {
       Container(
         margin: EdgeInsets.all(10.0),
         decoration: BoxDecoration(
-          borderRadius: BorderRadius.circular(10),
-          color: Colors.white,
+          borderRadius: BorderRadius.circular(16),
+          color: const Color(0xFFFFF8F0),
           boxShadow: [
-            BoxShadow(color: Colors.blue, spreadRadius: 1),
+            const BoxShadow(color: Color(0x20FF8C69), blurRadius: 10, offset: Offset(0, 4)),
           ],
         ),
         height: MediaQuery.of(context).size.height,
@@ -516,7 +517,7 @@ class RegisterNewDriverstate extends State<RegisterNewDriver> {
               Container(
                 margin: EdgeInsets.all(10.0),
                 child: TextField(
-                  cursorColor: Colors.black,
+                  cursorColor: const Color(0xFFFF8C69),
                   style: TextStyle(color: Colors.grey.shade800),
                   controller: txtLisenceName,
                   keyboardType: TextInputType.text,
@@ -525,14 +526,14 @@ class RegisterNewDriverstate extends State<RegisterNewDriver> {
                     filled: true,
                     isDense: true,
                     labelText: "Lisence KTP/SIM",
-                    contentPadding: EdgeInsets.all(5.0),
+                    contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
                   ),
                 ),
               ),
               Container(
                 margin: EdgeInsets.all(10.0),
                 child: TextField(
-                  cursorColor: Colors.black,
+                  cursorColor: const Color(0xFFFF8C69),
                   style: TextStyle(color: Colors.grey.shade800),
                   controller: txtNumberLisence,
                   keyboardType: TextInputType.text,
@@ -541,14 +542,14 @@ class RegisterNewDriverstate extends State<RegisterNewDriver> {
                     filled: true,
                     isDense: true,
                     labelText: "Lisence Number",
-                    contentPadding: EdgeInsets.all(5.0),
+                    contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
                   ),
                 ),
               ),
               Container(
                 margin: EdgeInsets.all(10.0),
                 child: TextField(
-                  cursorColor: Colors.black,
+                  cursorColor: const Color(0xFFFF8C69),
                   style: TextStyle(color: Colors.grey.shade800),
                   controller: txtLisenceExpired,
                   keyboardType: TextInputType.text,
@@ -557,14 +558,14 @@ class RegisterNewDriverstate extends State<RegisterNewDriver> {
                     filled: true,
                     isDense: true,
                     labelText: "Lisence Expired",
-                    contentPadding: EdgeInsets.all(5.0),
+                    contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
                   ),
                 ),
               ),
               Container(
                 margin: EdgeInsets.all(10.0),
                 child: TextField(
-                  cursorColor: Colors.black,
+                  cursorColor: const Color(0xFFFF8C69),
                   style: TextStyle(color: Colors.grey.shade800),
                   controller: txtNoTelpon,
                   keyboardType: TextInputType.text,
@@ -573,14 +574,14 @@ class RegisterNewDriverstate extends State<RegisterNewDriver> {
                     filled: true,
                     isDense: true,
                     labelText: "Handphone Number",
-                    contentPadding: EdgeInsets.all(5.0),
+                    contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
                   ),
                 ),
               ),
               Container(
                 margin: EdgeInsets.all(10.0),
                 child: TextField(
-                  cursorColor: Colors.black,
+                  cursorColor: const Color(0xFFFF8C69),
                   style: TextStyle(color: Colors.grey.shade800),
                   controller: txtCompany,
                   keyboardType: TextInputType.text,
@@ -589,14 +590,14 @@ class RegisterNewDriverstate extends State<RegisterNewDriver> {
                     filled: true,
                     isDense: true,
                     labelText: "Company",
-                    contentPadding: EdgeInsets.all(5.0),
+                    contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
                   ),
                 ),
               ),
               Container(
                 margin: EdgeInsets.all(10.0),
                 child: TextField(
-                  cursorColor: Colors.black,
+                  cursorColor: const Color(0xFFFF8C69),
                   style: TextStyle(color: Colors.grey.shade800),
                   controller: txtCabang,
                   keyboardType: TextInputType.text,
@@ -605,14 +606,14 @@ class RegisterNewDriverstate extends State<RegisterNewDriver> {
                     filled: true,
                     isDense: true,
                     labelText: "Cabang",
-                    contentPadding: EdgeInsets.all(5.0),
+                    contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
                   ),
                 ),
               ),
               Container(
                 margin: EdgeInsets.all(10.0),
                 child: TextField(
-                  cursorColor: Colors.black,
+                  cursorColor: const Color(0xFFFF8C69),
                   style: TextStyle(color: Colors.grey.shade800),
                   controller: txtVehicleType,
                   keyboardType: TextInputType.text,
@@ -621,7 +622,7 @@ class RegisterNewDriverstate extends State<RegisterNewDriver> {
                     filled: true,
                     isDense: true,
                     labelText: "Jenis Kendaraan",
-                    contentPadding: EdgeInsets.all(5.0),
+                    contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
                   ),
                 ),
               ),
@@ -632,10 +633,10 @@ class RegisterNewDriverstate extends State<RegisterNewDriver> {
       Container(
         margin: EdgeInsets.all(10.0),
         decoration: BoxDecoration(
-          borderRadius: BorderRadius.circular(10),
-          color: Colors.white,
+          borderRadius: BorderRadius.circular(16),
+          color: const Color(0xFFFFF8F0),
           boxShadow: [
-            BoxShadow(color: Colors.blue, spreadRadius: 1),
+            const BoxShadow(color: Color(0x20FF8C69), blurRadius: 10, offset: Offset(0, 4)),
           ],
         ),
         height: MediaQuery.of(context).size.height,
@@ -646,7 +647,7 @@ class RegisterNewDriverstate extends State<RegisterNewDriver> {
               Container(
                 margin: EdgeInsets.all(10.0),
                 child: TextField(
-                  cursorColor: Colors.black,
+                  cursorColor: const Color(0xFFFF8C69),
                   style: TextStyle(color: Colors.grey.shade800),
                   controller: txtAyahKandung,
                   keyboardType: TextInputType.text,
@@ -655,14 +656,14 @@ class RegisterNewDriverstate extends State<RegisterNewDriver> {
                     filled: true,
                     isDense: true,
                     labelText: "Nama Ayah Kandung",
-                    contentPadding: EdgeInsets.all(5.0),
+                    contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
                   ),
                 ),
               ),
               Container(
                 margin: EdgeInsets.all(10.0),
                 child: TextField(
-                  cursorColor: Colors.black,
+                  cursorColor: const Color(0xFFFF8C69),
                   style: TextStyle(color: Colors.grey.shade800),
                   controller: txtIbuKandung,
                   keyboardType: TextInputType.text,
@@ -671,14 +672,14 @@ class RegisterNewDriverstate extends State<RegisterNewDriver> {
                     filled: true,
                     isDense: true,
                     labelText: "Nama Ibu Kandung",
-                    contentPadding: EdgeInsets.all(5.0),
+                    contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
                   ),
                 ),
               ),
               Container(
                 margin: EdgeInsets.all(10.0),
                 child: TextField(
-                  cursorColor: Colors.black,
+                  cursorColor: const Color(0xFFFF8C69),
                   style: TextStyle(color: Colors.grey.shade800),
                   controller: txtNomorKK,
                   keyboardType: TextInputType.text,
@@ -687,14 +688,14 @@ class RegisterNewDriverstate extends State<RegisterNewDriver> {
                     filled: true,
                     isDense: true,
                     labelText: "Nomor Kartu Keluarga",
-                    contentPadding: EdgeInsets.all(5.0),
+                    contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
                   ),
                 ),
               ),
               Container(
                 margin: EdgeInsets.all(10.0),
                 child: TextField(
-                  cursorColor: Colors.black,
+                  cursorColor: const Color(0xFFFF8C69),
                   style: TextStyle(color: Colors.grey.shade800),
                   controller: txtStatusFamily,
                   keyboardType: TextInputType.text,
@@ -703,7 +704,7 @@ class RegisterNewDriverstate extends State<RegisterNewDriver> {
                     filled: true,
                     isDense: true,
                     labelText: "Status Keluarga",
-                    contentPadding: EdgeInsets.all(5.0),
+                    contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
                   ),
                 ),
               ),
@@ -714,10 +715,10 @@ class RegisterNewDriverstate extends State<RegisterNewDriver> {
       Container(
         margin: EdgeInsets.all(10.0),
         decoration: BoxDecoration(
-          borderRadius: BorderRadius.circular(10),
-          color: Colors.white,
+          borderRadius: BorderRadius.circular(16),
+          color: const Color(0xFFFFF8F0),
           boxShadow: [
-            BoxShadow(color: Colors.blue, spreadRadius: 1),
+            const BoxShadow(color: Color(0x20FF8C69), blurRadius: 10, offset: Offset(0, 4)),
           ],
         ),
         height: MediaQuery.of(context).size.height,
@@ -761,7 +762,7 @@ class RegisterNewDriverstate extends State<RegisterNewDriver> {
               Container(
                 margin: EdgeInsets.all(10.0),
                 child: TextField(
-                  cursorColor: Colors.black,
+                  cursorColor: const Color(0xFFFF8C69),
                   style: TextStyle(color: Colors.grey.shade800),
                   controller: txtDriverNote,
                   keyboardType: TextInputType.text,
@@ -770,7 +771,7 @@ class RegisterNewDriverstate extends State<RegisterNewDriver> {
                     filled: true,
                     isDense: true,
                     labelText: "Driver Notes",
-                    contentPadding: EdgeInsets.all(5.0),
+                    contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
                   ),
                 ),
               ),
@@ -788,7 +789,7 @@ class RegisterNewDriverstate extends State<RegisterNewDriver> {
                   //   onPressed: () {},
                   //   style: ElevatedButton.styleFrom(
                   //       elevation: 0.0,
-                  //       backgroundColor: Colors.blue,
+                  //       backgroundColor: const Color(0xFFFF8C69),
                   //       padding:
                   //           EdgeInsets.symmetric(horizontal: 5, vertical: 0),
                   //       textStyle: TextStyle(
@@ -801,14 +802,14 @@ class RegisterNewDriverstate extends State<RegisterNewDriver> {
                       child: ElevatedButton.icon(
                         icon: Icon(
                           Icons.camera,
-                          color: Colors.white,
+                          color: const Color(0xFFFFF8F0),
                           size: 15.0,
                         ),
                         label: Text("Submit"),
                         onPressed: () {},
                         style: ElevatedButton.styleFrom(
                             elevation: 0.0,
-                            backgroundColor: Colors.blue,
+                            backgroundColor: const Color(0xFFFF8C69),
                             padding:
                             EdgeInsets.symmetric(horizontal: 5, vertical: 0),
                             textStyle: TextStyle(

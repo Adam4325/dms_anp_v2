@@ -8,6 +8,7 @@ import 'package:dms_anp/src/pages/FrmFaceEnroll.dart';
 import 'package:dms_anp/src/pages/FrmRequestAttendance.dart';
 import 'package:dms_anp/src/pages/ViewDashboard.dart';
 import 'package:dms_anp/src/services/face_enroll_service.dart';
+import 'package:dms_anp/src/services/attendance_face_exception_service.dart';
 import 'package:flutter/material.dart';
 import 'package:dms_anp/src/Color/hex_color.dart';
 import 'package:flutter_easyloading/flutter_easyloading.dart';
@@ -57,6 +58,7 @@ class FrmAttendanceState extends State<FrmAttendance> {
   TextEditingController txtLonLat = new TextEditingController();
 
   FaceEnrollStatus? _faceStatus;
+  bool _faceExempt = false;
   Uint8List? _enrollPhotoBytes;
   bool _faceVerifyBusy = false;
   File? _imageProfile;
@@ -150,6 +152,16 @@ class FrmAttendanceState extends State<FrmAttendance> {
   }
 
   Future<void> _loadFaceStatus() async {
+    try {
+      final exempt = await AttendanceFaceExceptionService.isExempt();
+      if (!mounted) return;
+      setState(() => _faceExempt = exempt);
+      if (exempt) return;
+    } catch (e) {
+      debugPrint('Pengecualian wajah tidak tersedia: $e');
+      if (!mounted) return;
+      setState(() => _faceExempt = false);
+    }
     try {
       final status = await FaceEnrollService.getStatus();
       if (status.isApproved && status.photoUrl.isNotEmpty) {
@@ -381,6 +393,14 @@ class FrmAttendanceState extends State<FrmAttendance> {
   }
 
   Future<bool> _ensureApprovedAndLive(String inorout) async {
+    try {
+      final exempt = await AttendanceFaceExceptionService.isExempt();
+      if (!mounted) return false;
+      setState(() => _faceExempt = exempt);
+      if (exempt) return true;
+    } catch (e) {
+      debugPrint('Pengecualian wajah tidak tersedia: $e');
+    }
     FaceEnrollStatus? status = _faceStatus;
     try {
       status = await FaceEnrollService.getStatus();
@@ -819,18 +839,22 @@ class FrmAttendanceState extends State<FrmAttendance> {
 
   Widget _buildFaceStatusSection() {
     final status = _faceStatus;
-    final label = status == null
-        ? 'Memuat...'
-        : (status.isApproved
-            ? 'Wajah approved HRD'
-            : (status.isPending
-                ? 'Menunggu approve HRD'
-                : 'Belum enroll wajah'));
-    final color = status == null
-        ? Colors.grey
-        : (status.isApproved
-            ? Colors.green
-            : (status.isPending ? Colors.orange : Colors.red));
+    final label = _faceExempt
+        ? 'Pengecualian verifikasi wajah aktif'
+        : status == null
+            ? 'Memuat...'
+            : (status.isApproved
+                ? 'Wajah approved HRD'
+                : (status.isPending
+                    ? 'Menunggu approve HRD'
+                    : 'Belum enroll wajah'));
+    final color = _faceExempt
+        ? Colors.green
+        : status == null
+            ? Colors.grey
+            : (status.isApproved
+                ? Colors.green
+                : (status.isPending ? Colors.orange : Colors.red));
     return Card(
       elevation: 4,
       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
@@ -844,12 +868,14 @@ class FrmAttendanceState extends State<FrmAttendance> {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  const Text('Enrollment Wajah',
+                  Text(_faceExempt ? 'Status Absensi' : 'Enrollment Wajah',
                       style: TextStyle(fontWeight: FontWeight.bold, fontSize: 16)),
                   const SizedBox(height: 4),
                   Text(label, style: TextStyle(color: color)),
-                  const Text(
-                    'Check-in & check-out: kedip, wajah harus sama dengan enroll.',
+                  Text(
+                    _faceExempt
+                        ? 'Check-in & check-out tanpa verifikasi wajah sesuai data karyawan.'
+                        : 'Check-in & check-out: kedip, wajah harus sama dengan enroll.',
                     style: TextStyle(fontSize: 12, color: Colors.black54),
                   ),
                 ],

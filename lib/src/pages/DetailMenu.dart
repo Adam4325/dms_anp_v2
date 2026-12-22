@@ -1,7 +1,4 @@
-
-
 import 'dart:async';
-
 
 import 'package:dms_anp/src/pages/FrmObp.dart';
 import 'package:dms_anp/src/pages/FrmObpDouble.dart';
@@ -11,13 +8,12 @@ import 'package:dms_anp/src/pages/frmUnitRev.dart';
 import 'package:dms_anp/src/pages/sub_menu_inventory.dart';
 import 'package:dms_anp/src/pages/sub_menu_maintenance.dart';
 import 'package:dms_anp/src/pages/sub_menuhrd.dart';
+import 'package:dms_anp/src/pages/other_menu_style.dart';
 import 'package:flutter/cupertino.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_easyloading/flutter_easyloading.dart';
 import 'package:dms_anp/src/Helper/globals.dart' as globals;
 import 'package:shared_preferences/shared_preferences.dart';
-
-
 
 class DetailMenu extends StatefulWidget {
   @override
@@ -28,13 +24,13 @@ class _DetailMenuState extends State<DetailMenu> {
   GlobalKey globalScaffoldKey = GlobalKey<ScaffoldState>();
 
   // Orange Soft Theme Colors
-  final Color primaryOrange = Color(0xFFFF8C69);      // Soft orange
-  final Color lightOrange = Color(0xFFFFF4E6);        // Very light orange
-  final Color accentOrange = Color(0xFFFFB347);       // Peach orange
-  final Color darkOrange = Color(0xFFE07B39);         // Darker orange
-  final Color backgroundColor = Color(0xFFFFFAF5);     // Cream white
-  final Color cardColor = Color(0xFFFFF8F0);          // Light cream
-  final Color shadowColor = Color(0x20FF8C69);        // Soft orange shadow
+  final Color primaryOrange = Color(0xFFFF8C69); // Soft orange
+  final Color lightOrange = Color(0xFFFFF4E6); // Very light orange
+  final Color accentOrange = Color(0xFFFFB347); // Peach orange
+  final Color darkOrange = Color(0xFFE07B39); // Darker orange
+  final Color backgroundColor = Color(0xFFFFFAF5); // Cream white
+  final Color cardColor = Color(0xFFFFF8F0); // Light cream
+  final Color shadowColor = Color(0x20FF8C69); // Soft orange shadow
 
   _goBack(BuildContext context) {
     Navigator.pushReplacement(
@@ -54,42 +50,42 @@ class _DetailMenuState extends State<DetailMenu> {
   Widget build(BuildContext context) {
     // TODO: implement build
     return PopScope(
-      canPop: false,
-      onPopInvokedWithResult: (bool didPop, dynamic result) {
-        if (didPop) return;
-        Navigator.pushReplacement(context,
-            MaterialPageRoute(builder: (context) => ViewDashboard()));
-      },
-      child: Scaffold(
-      backgroundColor: backgroundColor,
-      appBar: AppBar(
-          elevation: 0,
-          backgroundColor: primaryOrange,
-          foregroundColor: Colors.white,
-          leading: IconButton(
-            icon: Icon(Icons.arrow_back_ios, size: 20),
-            onPressed: () {
-              _goBack(context);
-            },
-          ),
-          centerTitle: true,
-          title: Text(
-            'Detail Menu',
-            style: TextStyle(
-              fontWeight: FontWeight.w600,
-              fontSize: 18,
+        canPop: false,
+        onPopInvokedWithResult: (bool didPop, dynamic result) {
+          if (didPop) return;
+          Navigator.pushReplacement(context,
+              MaterialPageRoute(builder: (context) => ViewDashboard()));
+        },
+        child: Scaffold(
+          backgroundColor: backgroundColor,
+          appBar: AppBar(
+              elevation: 0,
+              backgroundColor: primaryOrange,
+              foregroundColor: Colors.white,
+              leading: IconButton(
+                icon: Icon(Icons.arrow_back_ios, size: 20),
+                onPressed: () {
+                  _goBack(context);
+                },
+              ),
+              centerTitle: true,
+              title: Text(
+                'Detail Menu',
+                style: TextStyle(
+                  fontWeight: FontWeight.w600,
+                  fontSize: 18,
+                ),
+              )),
+          body: Container(
+            key: globalScaffoldKey,
+            constraints: BoxConstraints.expand(),
+            color: backgroundColor,
+            child: Stack(
+              children: <Widget>[buildMenu(context)],
+              //children: <Widget>[ImgHeader1(context), buildMenu(context)],
             ),
-          )),
-      body: Container(
-        key: globalScaffoldKey,
-        constraints: BoxConstraints.expand(),
-        color: backgroundColor,
-        child: Stack(
-          children: <Widget>[buildMenu(context)],
-          //children: <Widget>[ImgHeader1(context), buildMenu(context)],
-        ),
-      ),
-    ));
+          ),
+        ));
   }
 
   Widget ImgHeader1(BuildContext context) {
@@ -137,9 +133,17 @@ class _DetailMenuState extends State<DetailMenu> {
     });
   }
 
-  bool _canAccessUnits() {//
+  bool _canAccessUnits() {
+    //
     final u = username.trim().toUpperCase();
-    return u == 'ADMIN' || u == 'ADI'|| u == 'DANI'|| u == 'DHONNY'|| u == 'HILMAN' || u == 'MAJID'|| u == 'NURIZKI'|| u == 'CS';
+    return u == 'ADMIN' ||
+        u == 'ADI' ||
+        u == 'DANI' ||
+        u == 'DHONNY' ||
+        u == 'HILMAN' ||
+        u == 'MAJID' ||
+        u == 'NURIZKI' ||
+        u == 'CS';
   }
 
   Widget _buildMenuCard({
@@ -211,7 +215,7 @@ class _DetailMenuState extends State<DetailMenu> {
     print('username ${username}');
     var isOK = globals.akses_pages.where((x) => x == "OT");
     print((isOK.length > 0));
-    if ((isOK.length > 0)|| username == 'ADMIN') {
+    if ((isOK.length > 0) || username == 'ADMIN') {
       print('dapat akses');
       return _buildMenuCard(
         title: "BP Laka Tunggal",
@@ -223,7 +227,8 @@ class _DetailMenuState extends State<DetailMenu> {
             Navigator.pushReplacement(
                 context,
                 MaterialPageRoute(
-                    builder: (context) => FrmObp()));
+                    builder: (context) =>
+                        OtherMenuStyle.wrap(context, FrmObp())));
           });
         },
       );
@@ -243,7 +248,8 @@ class _DetailMenuState extends State<DetailMenu> {
           Navigator.pushReplacement(
               context,
               MaterialPageRoute(
-                  builder: (context) => FrmObpDouble()));
+                  builder: (context) =>
+                      OtherMenuStyle.wrap(context, FrmObpDouble())));
         },
       );
     } else {
@@ -264,7 +270,8 @@ class _DetailMenuState extends State<DetailMenu> {
             Navigator.pushReplacement(
                 context,
                 MaterialPageRoute(
-                    builder: (context) => ViewListObp()));
+                    builder: (context) =>
+                        OtherMenuStyle.wrap(context, ViewListObp())));
           });
         },
       );
@@ -284,7 +291,9 @@ class _DetailMenuState extends State<DetailMenu> {
       onTap: () {
         Navigator.push(
           context,
-          MaterialPageRoute(builder: (context) => const FrmUnitRev()),
+          MaterialPageRoute(
+              builder: (context) =>
+                  OtherMenuStyle.wrap(context, const FrmUnitRev())),
         );
       },
     );
@@ -319,7 +328,7 @@ class _DetailMenuState extends State<DetailMenu> {
                   context,
                   MaterialPageRoute(
                       builder: (context) =>
-                          SubMenuMaintenance()));
+                          OtherMenuStyle.wrap(context, SubMenuMaintenance())));
             },
           ),
 
@@ -331,7 +340,8 @@ class _DetailMenuState extends State<DetailMenu> {
               Navigator.pushReplacement(
                   context,
                   MaterialPageRoute(
-                      builder: (context) => SubMenuHrd()));
+                      builder: (context) =>
+                          OtherMenuStyle.wrap(context, SubMenuHrd())));
             },
           ),
 
@@ -343,7 +353,8 @@ class _DetailMenuState extends State<DetailMenu> {
               Navigator.pushReplacement(
                   context,
                   MaterialPageRoute(
-                      builder: (context) => SubMenuInventory()));
+                      builder: (context) =>
+                          OtherMenuStyle.wrap(context, SubMenuInventory())));
             },
           ),
 

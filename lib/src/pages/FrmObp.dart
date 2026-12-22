@@ -33,8 +33,8 @@ class _FrmObpState extends State<FrmObp> {
     {'value': 'MENGANGSUR', 'title': 'MENGANGSUR'},
     {'value': 'PHK', 'title': 'PHK'},
   ];
-  final Color primaryOrange = Color(0xFFFF8A50);
-  final Color lightCream = Color(0xFFFFFCF8);
+  final Color primaryOrange = Color(0xFFFF8C69);
+  final Color lightCream = Color(0xFFFFF8F0);
 
   List<String> list_cost =
       []; //<String>['Aby', 'Aish', 'Ayan', 'Ben', 'Bob', 'Charlie', 'Cook', 'Carline'];
@@ -154,6 +154,7 @@ class _FrmObpState extends State<FrmObp> {
             context, MaterialPageRoute(builder: (context) => DetailMenu()));
       },
       child: Scaffold(
+        backgroundColor: const Color(0xFFFFFAF5),
         appBar: AppBar(
             backgroundColor: primaryOrange,
             leading: GestureDetector(
@@ -170,7 +171,14 @@ class _FrmObpState extends State<FrmObp> {
             title: Text('Open Bukti Pelanggaran', style: TextStyle(color: Colors.white)),
         ),
         body: Container(
-            padding: const EdgeInsets.fromLTRB(2, 2, 2, 15),
+            margin: const EdgeInsets.all(12),
+            padding: const EdgeInsets.fromLTRB(8, 8, 8, 12),
+            decoration: BoxDecoration(
+              color: const Color(0xFFFFF8F0),
+              borderRadius: BorderRadius.circular(16),
+              border: Border.all(color: const Color(0x73FFB347)),
+              boxShadow: const [BoxShadow(color: Color(0x20FF8C69), blurRadius: 10, offset: Offset(0, 4))],
+            ),
             child: Theme(
               data: Theme.of(context).copyWith(
                 colorScheme: Theme.of(context).colorScheme.copyWith(primary: primaryOrange),
@@ -752,7 +760,7 @@ class _FrmObpState extends State<FrmObp> {
             },
             style: ElevatedButton.styleFrom(
                 elevation: 0.0,
-                backgroundColor: Colors.blueAccent,
+                backgroundColor: const Color(0xFFFF8C69),
                 padding: EdgeInsets.symmetric(horizontal: 10, vertical: 0),
                 textStyle:
                     TextStyle(fontSize: 10, fontWeight: FontWeight.bold)),
@@ -770,7 +778,7 @@ class _FrmObpState extends State<FrmObp> {
             },
             style: ElevatedButton.styleFrom(
                 elevation: 0.0,
-                backgroundColor: Colors.blueAccent,
+                backgroundColor: const Color(0xFFFF8C69),
                 padding: EdgeInsets.symmetric(horizontal: 10, vertical: 0),
                 textStyle:
                     TextStyle(fontSize: 10, fontWeight: FontWeight.bold)),
@@ -1078,7 +1086,7 @@ class _FrmObpState extends State<FrmObp> {
                       ? Icon(Icons.image)
                       : null,
                   hintText: "NO. SIM",
-                  border: OutlineInputBorder(),
+                  border: const OutlineInputBorder(borderRadius: BorderRadius.all(Radius.circular(12)), borderSide: BorderSide(color: Color(0x73FFB347))),
                   suffixIcon: Container(
                     margin: EdgeInsets.all(8),
                     child: ElevatedButton(
@@ -1108,7 +1116,7 @@ class _FrmObpState extends State<FrmObp> {
                       ? Icon(Icons.image)
                       : null,
                   hintText: "NO.KTP",
-                  border: OutlineInputBorder(),
+                  border: const OutlineInputBorder(borderRadius: BorderRadius.all(Radius.circular(12)), borderSide: BorderSide(color: Color(0x73FFB347))),
                   suffixIcon: Container(
                     margin: EdgeInsets.all(8),
                     child: ElevatedButton(
@@ -1210,7 +1218,7 @@ class _FrmObpState extends State<FrmObp> {
                       ? Icon(Icons.image)
                       : null,
                   hintText: "Nopol",
-                  border: OutlineInputBorder(),
+                  border: const OutlineInputBorder(borderRadius: BorderRadius.all(Radius.circular(12)), borderSide: BorderSide(color: Color(0x73FFB347))),
                   suffixIcon: Container(
                     margin: EdgeInsets.all(8),
                     child: ElevatedButton(
@@ -1278,7 +1286,7 @@ class _FrmObpState extends State<FrmObp> {
                       ? Icon(Icons.image)
                       : null,
                   hintText: "Kronologis Kejadian",
-                  border: OutlineInputBorder(),
+                  border: const OutlineInputBorder(borderRadius: BorderRadius.all(Radius.circular(12)), borderSide: BorderSide(color: Color(0x73FFB347))),
                   suffixIcon: Container(
                     margin: EdgeInsets.all(8),
                     child: ElevatedButton(
@@ -1327,7 +1335,7 @@ class _FrmObpState extends State<FrmObp> {
                 controller: txtAdvanceCost,
                 decoration: InputDecoration(
                   //prefixIcon: Icon(Icons.camera),
-                  hintText: "Cost Advance", border: OutlineInputBorder(),
+                  hintText: "Cost Advance", border: const OutlineInputBorder(borderRadius: BorderRadius.all(Radius.circular(12)), borderSide: BorderSide(color: Color(0x73FFB347))),
                   suffixIcon: Container(
                     margin: EdgeInsets.all(8),
                     child: ElevatedButton(
@@ -1361,7 +1369,7 @@ class _FrmObpState extends State<FrmObp> {
                 readOnly: true,
                 decoration: InputDecoration(
                   //prefixIcon: Icon(Icons.camera),
-                  hintText: "Total Cost Advance", border: OutlineInputBorder(),
+                  hintText: "Total Cost Advance", border: const OutlineInputBorder(borderRadius: BorderRadius.all(Radius.circular(12)), borderSide: BorderSide(color: Color(0x73FFB347))),
                   suffixIcon: Container(
                     margin: EdgeInsets.all(8),
                     child: ElevatedButton(

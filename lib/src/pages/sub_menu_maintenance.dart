@@ -4,6 +4,7 @@ import 'package:dms_anp/src/pages/maintenance/FrmWoStart.dart';
 import 'package:dms_anp/src/pages/maintenance/FrmWoStartNew.dart';
 import 'package:dms_anp/src/pages/maintenance/ViewListWo.dart';
 import 'package:dms_anp/src/pages/maintenance/ViewListWoMCN.dart';
+import 'package:dms_anp/src/pages/other_menu_style.dart';
 import 'package:flutter/cupertino.dart';
 import 'package:flutter/material.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -32,11 +33,13 @@ class _SubMenuMaintenanceState extends State<SubMenuMaintenance> {
   Widget build(BuildContext context) {
     // TODO: implement build
     return new Scaffold(
-      backgroundColor: Colors.blueAccent,
+      backgroundColor: const Color(0xFFFFFAF5),
       appBar: AppBar(
-          backgroundColor: Colors.blueAccent,
+          backgroundColor: const Color(0xFFFF8C69),
+          foregroundColor: Colors.white,
+          elevation: 2,
           leading: IconButton(
-            icon: Icon(Icons.arrow_back),
+            icon: const Icon(Icons.arrow_back, color: Colors.white),
             iconSize: 20.0,
             onPressed: () {
               _goBack(context);
@@ -45,13 +48,21 @@ class _SubMenuMaintenanceState extends State<SubMenuMaintenance> {
           //backgroundColor: Colors.transparent,
           //elevation: 0.0,
           centerTitle: true,
-          title: Text('Sub Menu Maintenance')),
+          title: const Text('Sub Menu Maintenance',
+              style: TextStyle(
+                  color: Colors.white,
+                  fontWeight: FontWeight.w600,
+                  fontSize: 18))),
       body: Container(
         key: globalScaffoldKey,
         constraints: BoxConstraints.expand(),
-        color: HexColor("#f0eff4"),
-        child: Stack(
-          children: <Widget>[ImgHeader1(context), buildMenu(context)],
+        color: const Color(0xFFFFFAF5),
+        child: ListTileTheme(
+          iconColor: const Color(0xFFFF8C69),
+          textColor: const Color(0xFF3A332F),
+          contentPadding:
+              const EdgeInsets.symmetric(horizontal: 18, vertical: 8),
+          child: buildMenu(context),
         ),
       ),
     );
@@ -70,13 +81,14 @@ class _SubMenuMaintenanceState extends State<SubMenuMaintenance> {
 
   Widget buildMenu(BuildContext context) {
     return Container(
-      padding: EdgeInsets.fromLTRB(10.0, 10.0, 10.0, 0.0),
+      padding: const EdgeInsets.fromLTRB(16, 20, 16, 16),
       child: ListView(
         children: <Widget>[
           Container(
             child: Card(
-              elevation: 0.0,
-              shadowColor: Color(0x802196F3),
+              elevation: 3.0,
+              color: const Color(0xFFFFF8F0),
+              shadowColor: const Color(0x20FF8C69),
               shape: RoundedRectangleBorder(
                   borderRadius: BorderRadius.circular(15.0)),
               clipBehavior: Clip.antiAlias,
@@ -87,18 +99,21 @@ class _SubMenuMaintenanceState extends State<SubMenuMaintenance> {
                       child: InkWell(
                           onTap: () async {
                             SharedPreferences prefs =
-                            await SharedPreferences.getInstance();
+                                await SharedPreferences.getInstance();
                             var loginname = prefs.get("loginname");
                             print(loginname);
                             var isOK = globals.akses_pages == null
                                 ? globals.akses_pages
-                                : globals.akses_pages.where((x) => x == "MT" || x=="UA");
-                            if(isOK!=null){
+                                : globals.akses_pages
+                                    .where((x) => x == "MT" || x == "UA");
+                            if (isOK != null) {
                               if (isOK.length > 0) {
                                 Navigator.pushReplacement(
                                     context,
                                     MaterialPageRoute(
-                                        builder: (context) => ViewListWo()));
+                                        builder: (context) =>
+                                            OtherMenuStyle.wrap(
+                                                context, ViewListWo())));
                               } else {
                                 alert(globalScaffoldKey.currentContext!, 0,
                                     "Anda tidak punya akses", "error");
@@ -117,8 +132,9 @@ class _SubMenuMaintenanceState extends State<SubMenuMaintenance> {
           ),
           Container(
             child: Card(
-              elevation: 0.0,
-              shadowColor: Color(0x802196F3),
+              elevation: 3.0,
+              color: const Color(0xFFFFF8F0),
+              shadowColor: const Color(0x20FF8C69),
               shape: RoundedRectangleBorder(
                   borderRadius: BorderRadius.circular(15.0)),
               clipBehavior: Clip.antiAlias,
@@ -129,18 +145,21 @@ class _SubMenuMaintenanceState extends State<SubMenuMaintenance> {
                       child: InkWell(
                           onTap: () async {
                             SharedPreferences prefs =
-                            await SharedPreferences.getInstance();
+                                await SharedPreferences.getInstance();
                             var loginname = prefs.get("loginname");
                             print(loginname);
                             var isOK = globals.akses_pages == null
                                 ? globals.akses_pages
-                                : globals.akses_pages.where((x) => x == "MT" || x=="UA");
-                            if(isOK!=null){
+                                : globals.akses_pages
+                                    .where((x) => x == "MT" || x == "UA");
+                            if (isOK != null) {
                               if (isOK.length > 0) {
                                 Navigator.pushReplacement(
                                     context,
                                     MaterialPageRoute(
-                                        builder: (context) => FrmWoStartNew()));
+                                        builder: (context) =>
+                                            OtherMenuStyle.wrap(
+                                                context, FrmWoStartNew())));
                               } else {
                                 alert(globalScaffoldKey.currentContext!, 0,
                                     "Anda tidak punya akses", "error");
@@ -159,8 +178,9 @@ class _SubMenuMaintenanceState extends State<SubMenuMaintenance> {
           ),
           Container(
             child: Card(
-              elevation: 0.0,
-              shadowColor: Color(0x802196F3),
+              elevation: 3.0,
+              color: const Color(0xFFFFF8F0),
+              shadowColor: const Color(0x20FF8C69),
               shape: RoundedRectangleBorder(
                   borderRadius: BorderRadius.circular(15.0)),
               clipBehavior: Clip.antiAlias,
@@ -176,12 +196,15 @@ class _SubMenuMaintenanceState extends State<SubMenuMaintenance> {
                             print(loginname);
                             var isOK = globals.akses_pages == null
                                 ? globals.akses_pages
-                                : globals.akses_pages.where((x) => x == "MT" || x=="UA");
-                            if ((isOK!=null && isOK.length > 0) || loginname=='MECHANIC') {
+                                : globals.akses_pages
+                                    .where((x) => x == "MT" || x == "UA");
+                            if ((isOK != null && isOK.length > 0) ||
+                                loginname == 'MECHANIC') {
                               Navigator.pushReplacement(
                                   context,
                                   MaterialPageRoute(
-                                      builder: (context) => ViewListWoMCN()));
+                                      builder: (context) => OtherMenuStyle.wrap(
+                                          context, ViewListWoMCN())));
                             } else {
                               alert(globalScaffoldKey.currentContext!, 0,
                                   "Anda tidak punya akses", "error");
@@ -199,8 +222,9 @@ class _SubMenuMaintenanceState extends State<SubMenuMaintenance> {
           ),
           Container(
             child: Card(
-              elevation: 0.0,
-              shadowColor: Color(0x802196F3),
+              elevation: 3.0,
+              color: const Color(0xFFFFF8F0),
+              shadowColor: const Color(0x20FF8C69),
               shape: RoundedRectangleBorder(
                   borderRadius: BorderRadius.circular(15.0)),
               clipBehavior: Clip.antiAlias,
@@ -212,14 +236,16 @@ class _SubMenuMaintenanceState extends State<SubMenuMaintenance> {
                           onTap: () {
                             var isOK = globals.akses_pages == null
                                 ? globals.akses_pages
-                                : globals.akses_pages.where((x) => x == "OP" || x=="UA");
-                           if(isOK!=null){
-                             if (isOK.length > 0) {
-                               print('OK');
-                             }else{
-                               alert(globalScaffoldKey.currentContext!,0,"Anda tidak punya akses","error");
-                             }
-                           }
+                                : globals.akses_pages
+                                    .where((x) => x == "OP" || x == "UA");
+                            if (isOK != null) {
+                              if (isOK.length > 0) {
+                                print('OK');
+                              } else {
+                                alert(globalScaffoldKey.currentContext!, 0,
+                                    "Anda tidak punya akses", "error");
+                              }
+                            }
                           },
                           child: Column(children: <Widget>[
                             ListTile(

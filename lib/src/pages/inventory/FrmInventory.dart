@@ -160,7 +160,7 @@ class _FrmInventoryState extends State<FrmInventory> {
       ),
       body: Container(
         constraints: BoxConstraints.expand(),
-        color: HexColor("#f0eff4"),
+        color: const Color(0xFFFFFAF5),
         child: Stack(
           children: <Widget>[
             ImgHeader1(context),
@@ -591,7 +591,7 @@ class _FrmInventoryState extends State<FrmInventory> {
                     },
                     style: ElevatedButton.styleFrom(
                         elevation: 0.0,
-                        backgroundColor: Colors.blue,
+                        backgroundColor: const Color(0xFFFF8C69),
                         padding:
                             EdgeInsets.symmetric(horizontal: 5, vertical: 0),
                         textStyle: TextStyle(
@@ -957,7 +957,7 @@ class _FrmInventoryState extends State<FrmInventory> {
   //   // pr.style(
   //   //   message: 'Wait...',
   //   //   borderRadius: 10.0,
-  //   //   backgroundColor: Colors.white,
+  //   //   backgroundColor: const Color(0xFFFFFAF5),
   //   //   elevation: 10.0,
   //   //   insetAnimCurve: Curves.easeInOut,
   //   //   progress: 0.0,
@@ -1012,7 +1012,7 @@ class _FrmInventoryState extends State<FrmInventory> {
   //       body: Container(
   //         key: globalScaffoldKey, //scafoldGlobal,
   //         constraints: BoxConstraints.expand(),
-  //         color: HexColor("#f0eff4"),
+  //         color: const Color(0xFFFFFAF5),
   //         child: Stack(
   //           children: <Widget>[
   //             ImgHeader1(context),
@@ -2058,7 +2058,7 @@ class _FrmInventoryState extends State<FrmInventory> {
                             context: context,
                             useRootNavigator: true,
                             builder: (BuildContext dialogCtx) => AlertDialog(
-                              backgroundColor: Colors.white,
+                              backgroundColor: const Color(0xFFFFFAF5),
                               shape: RoundedRectangleBorder(
                                 borderRadius: BorderRadius.circular(16),
                               ),
@@ -2494,7 +2494,7 @@ class _FrmInventoryState extends State<FrmInventory> {
       decoration: new BoxDecoration(
         gradient: new LinearGradient(
           //colors: <Color>[new Color(0x00736AB7), new Color(0xFF736AB7)],
-          colors: <Color>[new Color(0x00736AB7), HexColor("#f0eff4")],
+          colors: <Color>[new Color(0x00736AB7), const Color(0xFFFFFAF5)],
           stops: [0.0, 0.9],
           begin: const FractionalOffset(0.0, 0.0),
           end: const FractionalOffset(0.0, 1.0),

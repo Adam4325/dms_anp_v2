@@ -18,6 +18,7 @@ import 'package:local_auth/local_auth.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:fluttertoast/fluttertoast.dart';
 import 'package:unique_identifier/unique_identifier.dart';
+import 'package:dms_anp/src/services/mechanic_device_id.dart';
 
 class LoginPage extends StatefulWidget {
   const LoginPage({Key? key}) : super(key: key);
@@ -183,91 +184,11 @@ class _LoginPageState extends State<LoginPage> {
     }
   }
 
-  Future<bool> _updateImeiOnServer(
-      {required String imeiid,
-      required String statusKaryawan,
-      required String drvid,
-      required String kryid,
-      String? username}) async {
-    try {
-      if (imeiid.isEmpty || imeiid == 'Failed to get Unique Identifier') {
-        print('update-imeiid skipped: imeiid is empty');
-        return false;
-      }
-      bool isSuccess = false;
-      final bool isDriver = statusKaryawan.toLowerCase() == 'driver';
-      final String effectiveUser = (username != null && username.isNotEmpty)
-          ? username
-          : (isDriver ? drvid : (kryid.isNotEmpty ? kryid : drvid));
-
-      // 1. Panggil change_imeiid_user.jsp (aktif di server produksi, mengupdate TBLUSER.LOCID5 & TBLUSERDRIVER)
-      try {
-        final changeUri =
-            Uri.parse(GlobalData.baseUrl + "api/change_imeiid_user.jsp")
-                .replace(queryParameters: {
-          'method': 'change-imeiid-v1',
-          'id': isDriver ? drvid : effectiveUser,
-          'username': effectiveUser,
-          'userid': effectiveUser,
-          'loginname': isDriver ? 'DRIVER' : 'DISPATCHER',
-          'imeiid': imeiid,
-        });
-        print('change_imeiid url: ${changeUri.toString()}');
-        final responseChange =
-            await http.get(changeUri).timeout(const Duration(seconds: 7));
-        print(
-            'change_imeiid statusCode: ${responseChange.statusCode}, body: ${responseChange.body}');
-        if (responseChange.statusCode == 200) {
-          final resJson = jsonDecode(responseChange.body);
-          if (resJson['status_code']?.toString() == '200') {
-            isSuccess = true;
-          }
-        }
-      } catch (e) {
-        print('change_imeiid exception: $e');
-      }
-
-      // 2. Panggil juga update_imeiid.jsp (untuk pembaruan tabel tbldriver / tblkaryawan)
-      try {
-        final status = isDriver ? 'driver' : 'karyawan';
-        final targetId =
-            isDriver ? drvid : (kryid.isNotEmpty ? kryid : effectiveUser);
-        final baseUrl = GlobalData.baseUrl + "api/imeiid/update_imeiid.jsp";
-        final Map<String, String> params = {
-          'method': 'update-imeiid-anp',
-          'imeiid': imeiid,
-          'status': status,
-          'id': targetId,
-          if (username != null && username.isNotEmpty) 'username': username,
-        };
-        final uri = Uri.parse(baseUrl).replace(queryParameters: params);
-        print('update-imeiid url: ${uri.toString()}');
-        final response =
-            await http.get(uri).timeout(const Duration(seconds: 7));
-        print(
-            'update-imeiid statusCode: ${response.statusCode}, body: ${response.body}');
-        if (response.statusCode == 200) {
-          final resJson = jsonDecode(response.body);
-          if (resJson['status'] == 'success') {
-            isSuccess = true;
-          }
-        }
-      } catch (e) {
-        print('update-imeiid exception: $e');
-      }
-
-      return isSuccess;
-    } catch (e) {
-      print('update-imeiid general exception: $e');
-      return false;
-    }
-  }
-
   Future doLogin(BuildContext context, bool isFinger) async {
     EasyLoading.show();
     try {
       final JsonDecoder _decoder = new JsonDecoder();
-      var endpointUrl = GlobalData.baseUrl + "api/authorize_v17.jsp";
+      var endpointUrl = GlobalData.baseUrl + "api/authorize_v18.jsp";
 
       SharedPreferences prefs = await SharedPreferences.getInstance();
       String username = TxtUsername.text.trim();
@@ -294,25 +215,29 @@ class _LoginPageState extends State<LoginPage> {
               "error");
           return;
         }
+      } else {
+        _identifier = await readMechanicDeviceId() ?? '';
+        if (_identifier.isNotEmpty) {
+          await prefs.setString('androidID', _identifier);
+        }
       }
-      print('_identifier $_identifier');
-      Map<String, String> queryParams = {
+      final queryParams = <String, String>{
         'method': 'authorize-v1',
         'username': username,
         'password': password,
         'imeiid': _identifier,
         'isfinger': isFinger ? "1" : "0"
       };
-      print(queryParams);
       print("isFinger ${isFinger ? "1" : "0"}");
       print(endpointUrl);
       var headers = {
         HttpHeaders.contentTypeHeader: 'application/json',
       };
 
-      String queryString = Uri(queryParameters: queryParams).query;
-      var requestUrl = endpointUrl + '?' + queryString;
-      Uri myUri = Uri.parse(requestUrl);
+      final loginUri = Uri.parse(endpointUrl);
+      final fingerprintUri = isFinger
+          ? loginUri.replace(queryParameters: queryParams)
+          : loginUri;
 
       // Debug: tampilkan dialog URL saat login fingerprint
       if (isFinger && isDebug && mounted) {
@@ -322,14 +247,14 @@ class _LoginPageState extends State<LoginPage> {
           builder: (ctx) => AlertDialog(
             title: const Text('Debug - Fingerprint Login'),
             content: SingleChildScrollView(
-              child: SelectableText(requestUrl),
+              child: SelectableText(fingerprintUri.toString()),
             ),
             actions: [
               TextButton.icon(
                 icon: const Icon(Icons.copy, size: 18),
                 label: const Text('Copy URL'),
                 onPressed: () {
-                  Clipboard.setData(ClipboardData(text: requestUrl));
+                  Clipboard.setData(ClipboardData(text: fingerprintUri.toString()));
                   showToast('URL disalin ke clipboard');
                 },
               ),
@@ -343,14 +268,16 @@ class _LoginPageState extends State<LoginPage> {
         EasyLoading.show();
       }
 
-      var response = await http.get(myUri, headers: headers);
+      final response = isFinger
+          ? await http.get(fingerprintUri, headers: headers)
+          : await http.post(loginUri, body: queryParams);
       if (response.statusCode != 200) {
         EasyLoading.dismiss();
         final ctx = globalScaffoldKey.currentContext ?? context;
         alert(ctx, 0, "Error while fetching data", "error");
       } else {
         var result = _decoder.convert(response.body);
-        if (int.parse(result["status_code"]) == 100) {
+        if (result["status_code"]?.toString() != "200") {
           EasyLoading.dismiss();
           final ctx = globalScaffoldKey.currentContext ?? context;
           alert(ctx, 0, result["message"], "error");
@@ -362,6 +289,9 @@ class _LoginPageState extends State<LoginPage> {
           var name = result["data"][0]["name"];
           var nickname = result["data"][0]["nickname"];
           var loginname = result["data"][0]["loginname"];
+          if (loginname?.toString().trim().toUpperCase() == "MECHANIC") {
+            loginname = "MECHANIC";
+          }
           var vhcid = result["data"][0]["vhcid"];
           var vhcnopol = result["data"][0]["vhcnopol"];
           var locid = result["data"][0]["locid"];
@@ -395,8 +325,8 @@ class _LoginPageState extends State<LoginPage> {
           var api_lokar = result["data"][0]["api_lokar"];
           var lokar_client_id = result["data"][0]["lokar_client_id"];
           var lokar_api_token = result["data"][0]["lokar_api_token"];
+          isMenuForeman = false;
           if (loginname != null && loginname == "DRIVER") {
-            isMenuForeman = false;
             await prefs.setString('isMenuForeman', "0");
             await prefs.remove("akses_pages");
             globals.akses_pages = [];
@@ -487,23 +417,23 @@ class _LoginPageState extends State<LoginPage> {
           prefs.setString('drvid', drvid);
           prefs.setString('photo_driver', photo_driver);
           prefs.setString('mechanicid', mechanicid);
-          prefs.setString('username', username);
+          await prefs.setString('username', username);
           prefs.setString('password', password);
           prefs.setString('name', name);
           prefs.setString('nickname', nickname);
-          prefs.setString('loginname', loginname);
+          await prefs.setString('loginname', loginname);
           prefs.setString('vhcid', vhcid);
           prefs.setString('vhcnopol', vhcnopol);
           prefs.setString('locid', locid);
           prefs.setString('vhckm', vhckm);
           prefs.setString('cpyid', cpyid);
           prefs.setString('cpyname', cpyname);
-          prefs.setString('ismixer', ismixer);
+          await prefs.setString('ismixer', ismixer);
           prefs.setString('phone', phone);
           prefs.setBool('is_read_sim', isReadSim);
           prefs.setString('login_type', login_type);
           prefs.setString('status_karyawan', status_karyawan);
-          prefs.setString('kryid', kryid);
+          await prefs.setString('kryid', kryid);
           prefs.setString('api_lokar', api_lokar ?? '');
           prefs.setString(
               'lokar_client_id', (lokar_client_id ?? '').toString());
@@ -517,142 +447,37 @@ class _LoginPageState extends State<LoginPage> {
           UserInactivityController.resetTimer();
           UserInactivityController.reloadIdleDuration();
 
-          String imeiToSend = (prefs.getString('androidID') ?? _identifier);
-          if (imeiToSend.isEmpty ||
-              imeiToSend == 'Failed to get Unique Identifier') {
-            try {
-              final newId = await UniqueIdentifier.serial;
-              if (newId != null && newId.isNotEmpty) {
-                imeiToSend = newId;
-                await prefs.setString('androidID', newId);
-              }
-            } catch (_) {}
-          }
-          // Jika login manual (bukan finger), cek apakah IMEI perangkat sudah terdaftar untuk akun ini
-          if (!isFinger &&
-              imeiToSend.isNotEmpty &&
-              imeiToSend != 'Failed to get Unique Identifier') {
-            bool isImeiRegistered = false;
-            try {
-              final checkUri = Uri.parse(endpointUrl).replace(queryParameters: {
-                'method': 'authorize-v1',
-                'username': '',
-                'password': '',
-                'imeiid': imeiToSend,
-                'isfinger': '1',
-              });
-              final checkRes =
-                  await http.get(checkUri).timeout(const Duration(seconds: 4));
-              if (checkRes.statusCode == 200) {
-                final checkResult = _decoder.convert(checkRes.body);
-                if (int.tryParse(
-                        checkResult["status_code"]?.toString() ?? '') ==
-                    200) {
-                  final checkData = checkResult["data"];
-                  if (checkData != null &&
-                      checkData is List &&
-                      checkData.isNotEmpty) {
-                    final matchedUser =
-                        (checkData[0]["drvid"] ?? checkData[0]["name"] ?? '')
-                            .toString()
-                            .toUpperCase();
-                    if (matchedUser == effUser ||
-                        matchedUser == drvid.toString().toUpperCase()) {
-                      isImeiRegistered = true;
-                    }
-                  }
-                }
-              }
-            } catch (_) {}
-
-            if (!isImeiRegistered) {
-              if (EasyLoading.isShow) EasyLoading.dismiss();
-              final ctx = globalScaffoldKey.currentContext ?? context;
-              bool? activateFinger = await showDialog<bool>(
-                context: ctx,
-                barrierDismissible: false,
-                builder: (dCtx) => AlertDialog(
-                  shape: RoundedRectangleBorder(
-                      borderRadius: BorderRadius.circular(16)),
-                  title: const Row(
-                    children: [
-                      Icon(Icons.fingerprint, color: primaryOrange, size: 28),
-                      SizedBox(width: 8),
-                      Text("Aktifkan Fingerprint?",
-                          style: TextStyle(
-                              fontSize: 17, fontWeight: FontWeight.bold)),
-                    ],
-                  ),
-                  content: const Text(
-                    "Device ID perangkat ini belum terdaftar untuk login Fingerprint.\n\n"
-                    "Apakah Anda ingin mengaktifkan login Fingerprint menggunakan perangkat ini?",
-                    style: TextStyle(fontSize: 14, height: 1.4),
-                  ),
-                  actions: [
-                    TextButton(
-                      onPressed: () => Navigator.pop(dCtx, false),
-                      child: const Text("No",
-                          style: TextStyle(
-                              color: Colors.grey,
-                              fontWeight: FontWeight.bold,
-                              fontSize: 15)),
-                    ),
-                    ElevatedButton(
-                      style: ElevatedButton.styleFrom(
-                        backgroundColor: primaryOrange,
-                        shape: RoundedRectangleBorder(
-                            borderRadius: BorderRadius.circular(8)),
-                      ),
-                      onPressed: () => Navigator.pop(dCtx, true),
-                      child: const Text("Yes",
-                          style: TextStyle(
-                              color: Colors.white,
-                              fontWeight: FontWeight.bold,
-                              fontSize: 15)),
-                    ),
-                  ],
-                ),
-              );
-
-              if (activateFinger == true) {
-                EasyLoading.show(status: 'Mengaktifkan Fingerprint...');
-                final bool success = await _updateImeiOnServer(
-                  imeiid: imeiToSend,
-                  statusKaryawan: status_karyawan,
-                  drvid: drvid,
-                  kryid: kryid,
-                  username: username,
-                );
-                if (EasyLoading.isShow) EasyLoading.dismiss();
-                if (success) {
-                  showToast("Fingerprint berhasil diaktifkan");
-                } else {
-                  showToast("Gagal mengaktifkan Fingerprint di server");
-                }
-              }
-            }
-          }
-
-          await FcmAduanService.instance.syncTokenIfPossible();
+          unawaited(FcmAduanService.instance.syncTokenIfPossible().catchError(
+            (Object error) {
+              debugPrint('Sinkronisasi notifikasi login gagal: ${error.runtimeType}');
+            },
+          ));
           unawaited(MasterDataPreloader.preloadCommon(forceRefresh: true));
 
           if (EasyLoading.isShow) EasyLoading.dismiss();
+          final effectiveForeman = loginname != "DRIVER" && isMenuForeman;
+          await prefs.setString('isMenuForeman', effectiveForeman ? "1" : "0");
+          if (!mounted) return;
           final ctx = globalScaffoldKey.currentContext ?? context;
-          if (loginname == "MECHANIC" && isMenuForeman == false) {
+          if (loginname == "MECHANIC") {
             Navigator.pushReplacement(
                 ctx, MaterialPageRoute(builder: (context) => ViewListWoMCN()));
           } else {
-            final bool effectiveForeman =
-                (loginname != "DRIVER" && isMenuForeman == true);
-            prefs.setString('isMenuForeman', (effectiveForeman ? "1" : "0"));
             Navigator.pushReplacement(
-                ctx, MaterialPageRoute(builder: (context) => ViewDashboard()));
+              ctx,
+              MaterialPageRoute(
+                builder: (context) => ViewDashboard(deviceSyncUsername: username),
+              ),
+            );
           }
         }
       }
     } catch (e) {
       EasyLoading.dismiss();
-      print(e);
+      if (mounted) {
+        alert(context, 0, "Login belum dapat diselesaikan. Silakan coba lagi.", "error");
+      }
+      debugPrint('Gagal menyiapkan sesi login: ${e.runtimeType}');
     }
   }
 
@@ -962,7 +787,7 @@ class _LoginPageState extends State<LoginPage> {
                   ),
                   SizedBox(height: 30),
                   Text(
-                    "Version 3.17",
+                    "Version 3.18",
                     style: TextStyle(
                       color: textSecondary,
                       fontSize: 14,

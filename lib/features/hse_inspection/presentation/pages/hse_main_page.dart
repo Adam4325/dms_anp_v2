@@ -46,7 +46,10 @@ class _HseMainPageState extends State<HseMainPage>
 
   Future<void> _initRoles() async {
     final prefs = await SharedPreferences.getInstance();
-    final u = (prefs.getString('username') ?? '').trim().toUpperCase();
+    final username = (prefs.getString('username') ?? '').trim();
+    final u = (username.isEmpty ? prefs.getString('drvid') ?? '' : username)
+        .trim()
+        .toUpperCase();
     final l = (prefs.getString('loginname') ?? '').trim().toUpperCase();
     final storedRoles =
         prefs.getStringList('akses_pages') ?? widget.initialRoles;
@@ -57,7 +60,7 @@ class _HseMainPageState extends State<HseMainPage>
 
     final isAdmin = u == 'ADMIN' || l == 'ADMIN' || u.startsWith('ADMIN');
     final isHd = isAdmin || roleSet.contains('HS') || roleSet.contains('HD');
-    final isOp = isAdmin || roleSet.contains('OP');
+    final isOp = isAdmin || roleSet.contains('OP') || roleSet.contains('OT');
 
     TabController? controller;
     if (isHd) {
@@ -190,7 +193,7 @@ class _HseMainPageState extends State<HseMainPage>
                   Icon(Icons.lock_outline, size: 52, color: HseTheme.lockRed),
                   SizedBox(height: 12),
                   Text(
-                    'Akses modul HSE hanya tersedia untuk role ADMIN, HSE (HS), dan OPR (OP).',
+                    'Akses modul HSE memerlukan izin ADMIN, HS, HD, OP, atau OT.',
                     textAlign: TextAlign.center,
                     style: TextStyle(fontSize: 14, fontWeight: FontWeight.w600),
                   ),

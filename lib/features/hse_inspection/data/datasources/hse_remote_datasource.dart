@@ -6,6 +6,7 @@ import 'package:dms_anp/features/hse_inspection/data/models/hse_models.dart';
 import 'package:dms_anp/features/hse_inspection/domain/repositories/hse_repository.dart';
 import 'package:dms_anp/src/Helper/Provider.dart';
 import 'package:http/http.dart' as http;
+import 'package:shared_preferences/shared_preferences.dart';
 
 class HseApiException implements Exception {
   final String message;
@@ -328,6 +329,13 @@ class HseRemoteDataSource implements HseRepository {
     return body['message']?.toString() ?? 'Verifikasi berhasil disimpan';
   }
 
+  Future<Map<String, String>> _approvalSession() async {
+    final prefs = await SharedPreferences.getInstance();
+    final password = prefs.getString('password') ?? '';
+    if (password.isNotEmpty) return {'password': password};
+    return {'imeiid': prefs.getString('androidID') ?? ''};
+  }
+
   @override
   Future<String> approveBp({
     required String username,
@@ -341,6 +349,7 @@ class HseRemoteDataSource implements HseRepository {
       {
         'method': 'approve-bp',
         'username': username,
+        ...await _approvalSession(),
         'finding_no': findingNo,
         'status': status,
         'notes': notes,
@@ -364,6 +373,7 @@ class HseRemoteDataSource implements HseRepository {
       {
         'method': 'final-approve',
         'username': username,
+        ...await _approvalSession(),
         'finding_no': findingNo,
         'status': status,
         'notes': notes,
