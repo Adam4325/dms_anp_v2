@@ -1,6 +1,8 @@
 import 'package:dms_anp/src/Helper/Provider.dart';
 import 'package:dms_anp/src/flusbar.dart';
 import 'package:dms_anp/src/loginPage.dart';
+import 'package:dms_anp/src/services/dms_session.dart';
+import 'package:dms_anp/src/services/login_device_info.dart';
 import 'package:dms_anp/src/pages/ViewDashboard.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
@@ -46,6 +48,8 @@ class _ViewProfileUserState extends State<ViewProfileUser> {
   String name = "";
   String locid = "";
   String cpyname = "";
+  String _deviceModel = "";
+  String _deviceSuffix = "";
 
   // Driver Profile Data
   String driverName = "";
@@ -70,6 +74,13 @@ class _ViewProfileUserState extends State<ViewProfileUser> {
   void initState() {
     super.initState();
     _loadUserData();
+    _loadDeviceModel();
+  }
+
+  Future<void> _loadDeviceModel() async {
+    final info = await readLoginDeviceInfo();
+    if (!mounted) return;
+    setState(() => _deviceModel = info['device_model']?.trim() ?? '');
   }
 
   @override
@@ -86,7 +97,10 @@ class _ViewProfileUserState extends State<ViewProfileUser> {
     if (EasyLoading.isShow) EasyLoading.dismiss();
 
     SharedPreferences prefs = await SharedPreferences.getInstance();
+    if (!mounted) return;
+    final deviceId = (prefs.getString('androidID') ?? '').trim();
     setState(() {
+      _deviceSuffix = deviceId.length > 4 ? '****${deviceId.substring(deviceId.length - 4)}' : '';
       loginname = prefs.getString("loginname") ?? "";
       drvid = prefs.getString("drvid") ?? "";
       vhcid = prefs.getString("vhcid") ?? "";
@@ -235,7 +249,9 @@ class _ViewProfileUserState extends State<ViewProfileUser> {
       final result = json.decode(response.body);
 
       if (result["status_code"] == "200") {
-        _showSuccessDialog("${result["message"]}, silakan login kembali", () {
+        _showSuccessDialog("${result["message"]}, silakan login kembali", () async {
+          await DmsSession.logout(await SharedPreferences.getInstance());
+          if (!mounted) return;
           Navigator.pushAndRemoveUntil(
             context,
             MaterialPageRoute(builder: (context) => LoginPage()),
@@ -301,7 +317,9 @@ class _ViewProfileUserState extends State<ViewProfileUser> {
       final result = json.decode(response.body);
 
       if (result["status_code"] == "200") {
-        _showSuccessDialog("${result["message"]}, silakan login kembali", () {
+        _showSuccessDialog("${result["message"]}, silakan login kembali", () async {
+          await DmsSession.logout(await SharedPreferences.getInstance());
+          if (!mounted) return;
           Navigator.pushAndRemoveUntil(
             context,
             MaterialPageRoute(builder: (context) => LoginPage()),
@@ -498,7 +516,7 @@ class _ViewProfileUserState extends State<ViewProfileUser> {
       String oldVhcid = prefs.getString('vhcid') ?? "";
       String oldDrvid = prefs.getString('drvid') ?? "";
 
-      await prefs.clear();
+      await DmsSession.logout(prefs);
 
       if (bujnumber.isNotEmpty && oldLoginname == 'DRIVER') {
         prefs.setString('bujnumber', bujnumber);
@@ -1031,7 +1049,7 @@ class _ViewProfileUserState extends State<ViewProfileUser> {
 
   // Profile Card List
   Widget _buildProfileCard() {
-    final List<Widget> items = loginname == "DRIVER"
+    final items = loginname == "DRIVER"
         ? _buildDriverProfileItems()
         : _buildUserProfileItems();
 
@@ -1072,7 +1090,7 @@ class _ViewProfileUserState extends State<ViewProfileUser> {
       {"label": "Masa Berlaku STNK", "value": stnkBerlaku, "icon": Icons.description_outlined},
     ];
 
-    return _generateListTiles(raw);
+    return _profileTiles(raw);
   }
 
   List<Widget> _buildUserProfileItems() {
@@ -1088,7 +1106,24 @@ class _ViewProfileUserState extends State<ViewProfileUser> {
       {"label": "Perusahaan", "value": cpyname.isNotEmpty ? cpyname : "ANDALAN NUSA PRATAMA PT", "icon": Icons.business_rounded},
     ];
 
-    return _generateListTiles(raw);
+    return _profileTiles(raw);
+  }
+
+  List<Widget> _profileTiles(List<Map<String, dynamic>> rows) {
+    rows.insertAll(1, [
+      {
+        'label': 'Nama perangkat',
+        'value': _deviceModel,
+        'icon': Icons.smartphone_outlined,
+      },
+      if (_deviceSuffix.isNotEmpty)
+        {
+          'label': 'ID perangkat',
+          'value': _deviceSuffix,
+          'icon': Icons.fingerprint,
+        },
+    ]);
+    return _generateListTiles(rows);
   }
 
   List<Widget> _generateListTiles(List<Map<String, dynamic>> data) {

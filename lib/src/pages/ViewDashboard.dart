@@ -10,6 +10,7 @@ import 'package:dms_anp/src/Helper/Provider.dart';
 import 'package:dms_anp/src/Helper/attendance_qr_codec.dart';
 import 'package:dms_anp/src/Helper/constant.dart';
 import 'package:dms_anp/src/loginPage.dart';
+import 'package:dms_anp/src/services/dms_session.dart';
 import 'package:dms_anp/src/model/NotificationData.dart';
 import 'package:dms_anp/src/model/banner_anp.dart';
 import 'package:dms_anp/src/pages/DetailMenu.dart';
@@ -1102,7 +1103,7 @@ class _ViewDashboardState extends State<ViewDashboard>
     NotificationService().stopPolling();
     try {
       final prefs = await SharedPreferences.getInstance();
-      await prefs.clear();
+      await DmsSession.logout(prefs);
     } catch (e) {
       print(e);
     }
@@ -4723,7 +4724,7 @@ class _ViewDashboardState extends State<ViewDashboard>
                       await SharedPreferences.getInstance();
                   final savedAndroidId = preferences.getString('androidID');
                   final savedUsername = preferences.getString('username');
-                  await preferences.clear();
+                  await DmsSession.logout(preferences);
                   if (savedAndroidId != null && savedAndroidId.isNotEmpty) {
                     await preferences.setString('androidID', savedAndroidId);
                   }
@@ -4775,7 +4776,7 @@ class _ViewDashboardState extends State<ViewDashboard>
                       await SharedPreferences.getInstance();
                   final savedAndroidId = preferences.getString('androidID');
                   final savedUsername = preferences.getString('username');
-                  await preferences.clear();
+                  await DmsSession.logout(preferences);
                   if (savedAndroidId != null && savedAndroidId.isNotEmpty) {
                     await preferences.setString('androidID', savedAndroidId);
                   }

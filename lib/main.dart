@@ -6,6 +6,7 @@ import 'package:dms_anp/src/Helper/app_navigator_key.dart';
 import 'package:dms_anp/src/Helper/Provider.dart';
 import 'package:dms_anp/src/model/NotificationData.dart';
 import 'package:dms_anp/src/loginPage.dart';
+import 'package:dms_anp/src/services/dms_session.dart';
 import 'package:dms_anp/firebase_options_manual.dart';
 import 'package:dms_anp/src/pages/ViewDashboard.dart';
 import 'package:dms_anp/src/pages/maintenance/ViewListWoMCN.dart';
@@ -141,11 +142,19 @@ class _MyHomePageState extends State<MyHomePage> {
       print('🔍 DEBUG: drvid: ${GlobalData.frmDrvId}');
       print('🔍 DEBUG: loginname: ${GlobalData.loginname}');
 
+      unawaited(DmsSession.retryLogout(prefs));
       if (GlobalData.frmDrvId.isEmpty) {
         print('🔍 DEBUG: No login data, redirecting to LoginPage');
         _navigateToLogin();
       } else {
         print('🔍 DEBUG: Login data found, setting up notifications...');
+        final status = await DmsSession.check(prefs);
+        if (!mounted) return;
+        if (status != SessionStatus.active) {
+          if (status == SessionStatus.expired) await DmsSession.logout(prefs);
+          if (mounted) _navigateToLogin();
+          return;
+        }
         _setupNotifications();
         unawaited(MasterDataPreloader.preloadCommon());
         _navigateToMainApp();

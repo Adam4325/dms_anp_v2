@@ -44,6 +44,22 @@ public class MainActivity extends FlutterFragmentActivity {
     @Override
     public void configureFlutterEngine(@NonNull FlutterEngine flutterEngine) {
         super.configureFlutterEngine(flutterEngine);
+        new MethodChannel(flutterEngine.getDartExecutor().getBinaryMessenger(), "dms_anp/login_device")
+                .setMethodCallHandler((call, result) -> {
+                    if (!"info".equals(call.method)) {
+                        result.notImplemented();
+                        return;
+                    }
+                    java.util.Map<String, String> info = new java.util.HashMap<>();
+                    info.put("device_model", (Build.MANUFACTURER + " " + Build.MODEL).trim());
+                    info.put("os_version", "Android " + Build.VERSION.RELEASE);
+                    try {
+                        info.put("app_version", getPackageManager().getPackageInfo(getPackageName(), 0).versionName);
+                    } catch (PackageManager.NameNotFoundException ex) {
+                        info.put("app_version", "");
+                    }
+                    result.success(info);
+                });
         new MethodChannel(flutterEngine.getDartExecutor().getBinaryMessenger(), "dms_anp/payment_print")
                 .setMethodCallHandler((call, result) -> {
                     if ("chooseWifi".equals(call.method)) {

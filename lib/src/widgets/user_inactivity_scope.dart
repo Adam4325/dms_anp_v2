@@ -5,6 +5,7 @@ import 'dart:math' as math;
 import 'package:dms_anp/src/Helper/Provider.dart';
 import 'package:dms_anp/src/Helper/app_navigator_key.dart';
 import 'package:dms_anp/src/loginPage.dart';
+import 'package:dms_anp/src/services/dms_session.dart';
 import 'package:dms_anp/src/services/NotificationServices.dart';
 import 'package:dms_anp/src/services/logkar_position_background_service.dart';
 import 'package:flutter/material.dart';
@@ -84,6 +85,8 @@ class _UserInactivityScopeState extends State<UserInactivityScope>
   static const String _backgroundAtKey = 'idle_background_at_ms';
 
   Timer? _idleTimer;
+  Timer? _sessionTimer;
+  bool _checkingSession = false;
   bool _logoutInProgress = false;
   late Duration _idleLimit;
   int _lastKnownActiveMs = DateTime.now().millisecondsSinceEpoch;
@@ -95,6 +98,7 @@ class _UserInactivityScopeState extends State<UserInactivityScope>
     super.initState();
     _idleLimit = widget.idleDuration;
     WidgetsBinding.instance.addObserver(this);
+    _sessionTimer = Timer.periodic(const Duration(minutes: 1), (_) => _checkSession());
     UserInactivityController.registerResetHandler(_handleExternalReset);
     UserInactivityController.registerReloadIdleDurationHandler(_handleReloadIdleDuration);
     WidgetsBinding.instance.addPostFrameCallback((_) {
@@ -108,6 +112,7 @@ class _UserInactivityScopeState extends State<UserInactivityScope>
     UserInactivityController.unregisterReloadIdleDurationHandler(_handleReloadIdleDuration);
     WidgetsBinding.instance.removeObserver(this);
     _idleTimer?.cancel();
+    _sessionTimer?.cancel();
     super.dispose();
   }
 
@@ -121,6 +126,7 @@ class _UserInactivityScopeState extends State<UserInactivityScope>
       // Jangan bump `lastActive` — sering membuat idle tidak pernah tercapai.
       _idleTimer?.cancel();
     } else if (state == AppLifecycleState.resumed) {
+      unawaited(_checkSession());
       if (_resumeNeedsBackgroundCheck) {
         _resumeNeedsBackgroundCheck = false;
         unawaited(_handleResumeAfterPossibleBackground());
@@ -130,11 +136,25 @@ class _UserInactivityScopeState extends State<UserInactivityScope>
     }
   }
 
+  Future<void> _checkSession() async {
+    if (_checkingSession || _logoutInProgress || !mounted) return;
+    _checkingSession = true;
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      if (prefs.getString(DmsSession.tokenKey) == null) return;
+      final status = await DmsSession.check(prefs);
+      if (mounted && status == SessionStatus.expired) {
+        await _endSession();
+      }
+    } finally {
+      _checkingSession = false;
+    }
+  }
+
   Future<bool> _hasLoginSession() async {
     final p = await SharedPreferences.getInstance();
-    final u = (p.getString('username') ?? '').trim();
-    final d = (p.getString('drvid') ?? '').trim();
-    return u.isNotEmpty || d.isNotEmpty;
+    return p.getString(DmsSession.tokenKey) != null ||
+        (p.getString('loginname') == 'MECHANIC' && (p.getString('drvid') ?? '').isNotEmpty);
   }
 
   void _bumpLastActive() {
@@ -348,13 +368,18 @@ class _UserInactivityScopeState extends State<UserInactivityScope>
       _scheduleIdleFromPrefs();
       return;
     }
+    await _endSession();
+  }
+
+  Future<void> _endSession() async {
+    if (!mounted || _logoutInProgress) return;
     _logoutInProgress = true;
     try {
       NotificationService().stopPolling();
       final prefs = await SharedPreferences.getInstance();
       await prefs.remove(_lastActiveAtKey);
       await prefs.remove(_backgroundAtKey);
-      await prefs.clear();
+      await DmsSession.logout(prefs);
       final nav = appNavigatorKey.currentState;
       if (nav != null && mounted) {
         nav.pushAndRemoveUntil(

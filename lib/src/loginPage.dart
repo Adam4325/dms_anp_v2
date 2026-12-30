@@ -1,6 +1,5 @@
 import 'dart:async';
 import 'dart:convert';
-import 'dart:io';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:dms_anp/helpers/sim_phone_guard.dart';
@@ -14,10 +13,13 @@ import 'package:dms_anp/src/services/FcmAduanService.dart';
 import 'package:dms_anp/src/widgets/user_inactivity_scope.dart';
 import 'package:flutter_easyloading/flutter_easyloading.dart';
 import 'package:http/http.dart' as http;
+import 'package:geolocator/geolocator.dart';
 import 'package:local_auth/local_auth.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:fluttertoast/fluttertoast.dart';
 import 'package:unique_identifier/unique_identifier.dart';
+import 'package:dms_anp/src/services/dms_session.dart';
+import 'package:dms_anp/src/services/login_device_info.dart';
 import 'package:dms_anp/src/services/mechanic_device_id.dart';
 
 class LoginPage extends StatefulWidget {
@@ -184,11 +186,51 @@ class _LoginPageState extends State<LoginPage> {
     }
   }
 
+  Future<Map<String, String>> _loginMetadata() async {
+    final fields = <String, String>{'gps_status': 'UNAVAILABLE'};
+    fields.addAll(await readLoginDeviceInfo());
+    try {
+      if (!await Geolocator.isLocationServiceEnabled()) {
+        fields['gps_status'] = 'DISABLED';
+        return fields;
+      }
+      var permission = await Geolocator.checkPermission();
+      if (permission == LocationPermission.denied) {
+        permission = await Geolocator.requestPermission();
+      }
+      if (permission != LocationPermission.always && permission != LocationPermission.whileInUse) {
+        fields['gps_status'] = 'DENIED';
+        return fields;
+      }
+      final position = await Geolocator.getCurrentPosition(
+        locationSettings: const LocationSettings(
+          accuracy: LocationAccuracy.high,
+          timeLimit: Duration(seconds: 6),
+        ),
+      );
+      fields.addAll({
+        'latitude': position.latitude.toStringAsFixed(7),
+        'longitude': position.longitude.toStringAsFixed(7),
+        'gps_accuracy': position.accuracy.toStringAsFixed(1),
+        'gps_status': 'OK',
+      });
+    } on TimeoutException {
+      fields['gps_status'] = 'TIMEOUT';
+    } catch (_) {
+      fields['gps_status'] = 'UNAVAILABLE';
+    }
+    return fields;
+  }
+
+  bool _loginInProgress = false;
+
   Future doLogin(BuildContext context, bool isFinger) async {
+    if (_loginInProgress) return;
+    _loginInProgress = true;
     EasyLoading.show();
     try {
       final JsonDecoder _decoder = new JsonDecoder();
-      var endpointUrl = GlobalData.baseUrl + "api/authorize_v18.jsp";
+      var endpointUrl = GlobalData.baseUrl + "api/authorize_v19.jsp";
 
       SharedPreferences prefs = await SharedPreferences.getInstance();
       String username = TxtUsername.text.trim();
@@ -221,6 +263,11 @@ class _LoginPageState extends State<LoginPage> {
           await prefs.setString('androidID', _identifier);
         }
       }
+      if (_identifier.isEmpty) {
+        if (mounted) alert(context, 0, 'ID HP tidak dapat dibaca. Silakan buka ulang aplikasi.', 'error');
+        return;
+      }
+      await prefs.setString('androidID', _identifier);
       final queryParams = <String, String>{
         'method': 'authorize-v1',
         'username': username,
@@ -230,10 +277,6 @@ class _LoginPageState extends State<LoginPage> {
       };
       print("isFinger ${isFinger ? "1" : "0"}");
       print(endpointUrl);
-      var headers = {
-        HttpHeaders.contentTypeHeader: 'application/json',
-      };
-
       final loginUri = Uri.parse(endpointUrl);
       final fingerprintUri = isFinger
           ? loginUri.replace(queryParameters: queryParams)
@@ -268,9 +311,9 @@ class _LoginPageState extends State<LoginPage> {
         EasyLoading.show();
       }
 
-      final response = await (isFinger
-              ? http.get(fingerprintUri, headers: headers)
-              : http.post(loginUri, body: queryParams))
+      queryParams.addAll(await _loginMetadata());
+      if (!mounted) return;
+      final response = await http.post(loginUri, body: queryParams)
           .timeout(const Duration(seconds: 15));
       if (response.statusCode != 200) {
         EasyLoading.dismiss();
@@ -360,7 +403,7 @@ class _LoginPageState extends State<LoginPage> {
             nickname = '';
           }
 
-          // Fingerprint: username kosong → pakai name/drvid dari API (sama seperti login manual)
+          // Fingerprint: username kosong â†’ pakai name/drvid dari API (sama seperti login manual)
           if (username.isEmpty) {
             username = (name ?? drvid ?? '').toString().trim();
           }
@@ -415,6 +458,16 @@ class _LoginPageState extends State<LoginPage> {
             }
           }
 
+          final token = result['session_id']?.toString() ?? '';
+          if (loginname != 'MECHANIC' && token.isEmpty) {
+            if (mounted) alert(context, 0, 'Sesi login tidak tersedia. Silakan coba lagi.', 'error');
+            return;
+          }
+          if (token.isNotEmpty) {
+            await prefs.setString(DmsSession.tokenKey, token);
+          } else {
+            await prefs.remove(DmsSession.tokenKey);
+          }
           prefs.setString('drvid', drvid);
           prefs.setString('photo_driver', photo_driver);
           prefs.setString('mechanicid', mechanicid);
@@ -484,6 +537,7 @@ class _LoginPageState extends State<LoginPage> {
       }
       debugPrint('Gagal menyiapkan sesi login: ${e.runtimeType}');
     } finally {
+      _loginInProgress = false;
       if (EasyLoading.isShow) EasyLoading.dismiss();
     }
   }
