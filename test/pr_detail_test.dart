@@ -9,7 +9,7 @@ import 'package:http/testing.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 void main() {
-  testWidgets('draft details stay in the form and are sent on Submit',
+  testWidgets('Detail List stays on the Create PR tab outside the Add form',
       (tester) async {
     tester.view.devicePixelRatio = 1;
     tester.view.physicalSize = const Size(600, 1100);
@@ -40,14 +40,6 @@ void main() {
               {'id': 'L1', 'label': 'Location test'}
             ],
           });
-        case 'catalog-items':
-          expect(body['company'], 'AN');
-          expect(body['warehouse'], 'RR-05 KRG');
-          return _ok({
-            'items': [
-              {'item': 'PART-01', 'name': 'Filter test', 'unit': 'PCS'},
-            ],
-          });
         case 'create':
           create = body;
           return _ok({'pbnbr': 'LOCAL-PR'});
@@ -60,14 +52,11 @@ void main() {
       await tester.pumpWidget(
         const MaterialApp(home: Scaffold(body: PrCreateTab())),
       );
+      expect(find.text('Detail List'), findsOneWidget);
       await tester.tap(find.text('Add'));
       await tester.pumpAndSettle();
-      await tester.tap(find.text('Detail List'));
-      await tester.pumpAndSettle();
-      expect(
-          find.textContaining('Pilih perusahaan dan gudang'), findsOneWidget);
-      await tester.tap(find.byTooltip('Close'));
-      await tester.pumpAndSettle();
+      expect(find.text('Detail List'), findsNothing);
+      expect(find.text('Batal'), findsOneWidget);
 
       Future<void> select(String field, String option) async {
         await tester.tap(find.textContaining(field, findRichText: true).first);
@@ -84,40 +73,26 @@ void main() {
       await tester.pumpAndSettle();
       await tester.tap(find.text('OK'));
       await tester.pumpAndSettle();
-      await tester.tap(find.text('Detail List'));
-      await tester.pumpAndSettle();
-      await tester.tap(find.text('Add Item'));
-      await tester.pumpAndSettle();
-      await tester.tap(find.text('Select Part'));
-      await tester.pumpAndSettle();
-      await tester.tap(find.text('Pilih'));
-      await tester.pumpAndSettle();
-      await tester.enterText(find.byType(TextFormField).last, '2,5');
-      await tester.tap(find.text('Simpan'));
-      await tester.pumpAndSettle();
-      expect(find.text('2.5 PCS'), findsOneWidget);
-      await tester.tap(find.byTooltip('Close'));
-      await tester.pumpAndSettle();
-      expect(find.text('Detail List (1)'), findsOneWidget);
       await tester.tap(find.text('Submit'));
       await tester.pumpAndSettle();
-      expect(jsonDecode(create!['details']!), [
-        {'item': 'PART-01', 'qty': '2.5'},
-      ]);
+      expect(create!['warehouse'], 'RR-05 KRG');
       expect(find.text('LOCAL-PR'), findsOneWidget);
+      expect(find.text('Detail List'), findsOneWidget);
     }, () => mock);
   });
 
   testWidgets('saved PR supports Add, part search, and Edit until it closes',
       (tester) async {
+    tester.view.devicePixelRatio = 1;
+    tester.view.physicalSize = const Size(600, 1000);
+    addTearDown(tester.view.resetDevicePixelRatio);
+    addTearDown(tester.view.resetPhysicalSize);
     SharedPreferences.setMockInitialValues({'username': 'LOCAL'});
     const launcher = MethodChannel('plugins.flutter.io/url_launcher');
     final messenger = tester.binding.defaultBinaryMessenger;
-    Uri? launchedUrl;
+    var browserLaunches = 0;
     messenger.setMockMethodCallHandler(launcher, (call) async {
-      expect(call.method, 'launch');
-      launchedUrl = Uri.parse(call.arguments['url'] as String);
-      expect(call.arguments['useWebView'], false);
+      browserLaunches++;
       return true;
     });
     addTearDown(() => messenger.setMockMethodCallHandler(launcher, null));
@@ -158,7 +133,11 @@ void main() {
       switch (body['method']) {
         case 'list-pr':
           return _ok({
-            'requests': [header]
+            'requests': [
+              header,
+              {...header, 'pbnbr': 'LOCAL-PR-CLOSED', 'status': 'CLOSE'},
+              {...header, 'pbnbr': 'LOCAL-PR-CANCELLED', 'status': 'CANCEL'},
+            ]
           });
         case 'pr-detail':
           return _ok({
@@ -180,7 +159,7 @@ void main() {
           items
             ..clear()
             ..add(
-                {...part, 'line': '1', 'qty': body['qty']!, 'status': 'CLOSE'});
+                {...part, 'line': '1', 'qty': body['qty']!, 'status': 'OPEN'});
           if (body.containsKey('original_item')) status = 'CLOSE';
           return _ok({});
         default:
@@ -195,26 +174,23 @@ void main() {
       expect(find.text('Add'), findsOneWidget);
       await tester.tap(find.text('Detail List'));
       await tester.pumpAndSettle();
+      expect(find.text('LOCAL-PR-CLOSED'), findsNothing);
+      expect(find.text('LOCAL-PR-CANCELLED'), findsNothing);
+      await tester.enterText(find.byType(TextField), 'Local check');
+      await tester.tap(find.text('Cari'));
+      await tester.pumpAndSettle();
+      expect(find.text('LOCAL-PR-CLOSED'), findsNothing);
+      expect(find.text('LOCAL-PR-CANCELLED'), findsNothing);
       expect(
           ModalRoute.of(tester.element(find.text('LOCAL-PR'))),
           isA<MaterialPageRoute<void>>()
               .having((route) => route.fullscreenDialog, 'fullscreen', true));
+      expect(find.text('Detail Barang'), findsNothing);
       await tester.tap(find.text('Transaction Detail'));
       await tester.pumpAndSettle();
-      expect(launchedUrl?.host, 'apps.tuluatas.com');
-      expect(
-          launchedUrl?.path, '/trucking/inventory/permintaan-detail_new.jsp');
-      expect(launchedUrl?.queryParameters, {
-        'number': 'LOCAL-PR',
-        'date': '2026-12-22',
-        'warehouse': 'ANP-05 KRG',
-        'typeee': 'INVENTORY',
-        'showClose': '1',
-        'showLeft': '0',
-      });
-      await tester.tap(find.text('Detail Barang'));
-      await tester.pumpAndSettle();
-      expect(find.text('Buka di Web'), findsOneWidget);
+      expect(find.widgetWithText(AppBar, 'Transaction Detail'), findsOneWidget);
+      expect(find.text('Add Item'), findsOneWidget);
+      expect(find.byType(TextFormField), findsOneWidget);
 
       Future<void> selectPart(String query) async {
         await tester.tap(find.text('Select Part'));
@@ -227,23 +203,26 @@ void main() {
         await tester.pumpAndSettle();
       }
 
-      await tester.tap(find.text('Add Item'));
-      await tester.pumpAndSettle();
       await selectPart('Filter');
       expect(find.text('Brand test'), findsOneWidget);
       expect(find.text('GENUINE'), findsOneWidget);
       expect(find.text('STD'), findsOneWidget);
       await tester.enterText(find.byType(TextFormField), '2');
+      await tester.ensureVisible(find.text('Simpan'));
       await tester.tap(find.text('Simpan'));
       await tester.pumpAndSettle();
       expect(saved.first['item'], 'PART-01');
       expect(saved.first.containsKey('line'), false);
+
+      await tester.ensureVisible(find.text('2 PCS'));
       expect(find.text('2 PCS'), findsOneWidget);
 
+      await tester.ensureVisible(find.text('Edit'));
       await tester.tap(find.text('Edit'));
       await tester.pumpAndSettle();
       await selectPart('Seal');
       await tester.enterText(find.byType(TextFormField), '3');
+      await tester.ensureVisible(find.text('Simpan'));
       await tester.tap(find.text('Simpan'));
       await tester.pumpAndSettle();
       expect(searches, ['', 'Filter', '', 'Seal']);
@@ -254,7 +233,97 @@ void main() {
       expect(find.text('3 SET'), findsOneWidget);
       expect(find.text('Edit'), findsNothing);
       expect(find.text('Add Item'), findsNothing);
+      expect(browserLaunches, 0);
+      await tester.tap(find.byTooltip('Close'));
+      await tester.pumpAndSettle();
+      expect(find.text('LOCAL-PR'), findsNothing);
+      expect(find.text('Tidak ada PR berstatus OPEN.'), findsOneWidget);
     }, () => mock);
+  });
+
+  testWidgets('hard delete requires confirmation and refreshes PR items',
+      (tester) async {
+    tester.view.devicePixelRatio = 1;
+    tester.view.physicalSize = const Size(600, 1000);
+    addTearDown(tester.view.resetDevicePixelRatio);
+    addTearDown(tester.view.resetPhysicalSize);
+    SharedPreferences.setMockInitialValues({'username': 'LOCAL'});
+    const header = {
+      'pbnbr': 'LOCAL-DELETE',
+      'status': 'OPEN',
+      'warehouse': 'ANP-05 KRG',
+      'date': '2026-12-22',
+      'type': 'INVENTORY',
+      'notes': '',
+    };
+    const item = {
+      'line': '1',
+      'item': 'PART-01',
+      'name': 'Filter',
+      'qty': '1',
+      'unit': 'PCS',
+      'status': 'OPEN',
+      'deletable': '1',
+    };
+    final items = [
+      item,
+      {
+        ...item,
+        'line': '2',
+        'item': 'PART-02',
+        'status': 'CLOSE',
+        'deletable': '0'
+      },
+      {...item, 'line': '3', 'item': 'PART-03', 'deletable': '0'},
+    ];
+    final deletes = <Map<String, String>>[];
+    final client = MockClient((request) async {
+      final body = request.bodyFields;
+      switch (body['method']) {
+        case 'list-pr':
+          return _ok({
+            'requests': [header]
+          });
+        case 'pr-detail':
+          return _ok({'header': header, 'editable': true, 'items': items});
+        case 'delete-pr-detail':
+          deletes.add(body);
+          items.remove(item);
+          return _ok({});
+        default:
+          throw StateError('Unexpected method ${body['method']}');
+      }
+    });
+
+    await http.runWithClient(() async {
+      await tester
+          .pumpWidget(const MaterialApp(home: Scaffold(body: PrCreateTab())));
+      await tester.tap(find.text('Detail List'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Transaction Detail'));
+      await tester.pumpAndSettle();
+      expect(find.text('Delete'), findsOneWidget);
+      await tester.ensureVisible(find.text('Delete'));
+      await tester.tap(find.text('Delete'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.descendant(
+          of: find.byType(AlertDialog), matching: find.text('Batal')));
+      await tester.pumpAndSettle();
+      expect(deletes, isEmpty);
+      expect(find.text('PART-01'), findsOneWidget);
+
+      await tester.tap(find.text('Delete'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Hapus Permanen'));
+      await tester.pumpAndSettle();
+      expect(deletes.single['pbnbr'], 'LOCAL-DELETE');
+      expect(deletes.single['line'], '1');
+      expect(deletes.single['item'], 'PART-01');
+      expect(find.text('PART-01'), findsNothing);
+      expect(find.text('PART-02'), findsOneWidget);
+      expect(find.text('PART-03'), findsOneWidget);
+      expect(find.text('Delete'), findsNothing);
+    }, () => client);
   });
 }
 

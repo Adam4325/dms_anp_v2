@@ -6,8 +6,8 @@ Future<String?> openQrScanner(BuildContext context) async {
     detectionSpeed: DetectionSpeed.noDuplicates,
     facing: CameraFacing.back,
   );
-  String? result;
-  await Navigator.push<String>(
+  var detected = false;
+  return Navigator.push<String>(
     context,
     MaterialPageRoute(
       builder: (ctx) {
@@ -28,11 +28,14 @@ Future<String?> openQrScanner(BuildContext context) async {
                 MobileScanner(
                   controller: controller,
                   onDetect: (capture) {
+                    if (detected || ModalRoute.of(ctx)?.isCurrent != true) {
+                      return;
+                    }
                     final List<Barcode> barcodes = capture.barcodes;
                     if (barcodes.isNotEmpty) {
                       final String code = barcodes.first.rawValue ?? '';
                       if (code.isNotEmpty) {
-                        result = code;
+                        detected = true;
                         controller.stop();
                         Navigator.pop(ctx, code);
                       }
@@ -65,7 +68,6 @@ Future<String?> openQrScanner(BuildContext context) async {
       },
     ),
   );
-  return result;
 }
 
 Widget scannerOverlay() {

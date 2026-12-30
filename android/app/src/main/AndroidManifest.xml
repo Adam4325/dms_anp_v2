@@ -33,10 +33,43 @@
 
         <!-- Speech to text -->
         <uses-permission android:name="android.permission.RECORD_AUDIO" />
-        <!-- Deteksi instalasi VPN (Turbo VPN dll) untuk pengamanan absensi -->
-        <uses-permission android:name="android.permission.QUERY_ALL_PACKAGES" tools:ignore="QueryAllPackagesPermission" />
 
     <queries>
+        <!-- Paket VPN yang diperiksa oleh MainActivity -->
+        <package android:name="free.vpn.unblock.proxy.turbovpn" />
+        <package android:name="free.vpn.unblock.proxy.turbovpn.lite" />
+        <package android:name="com.turbo.vpn" />
+        <package android:name="free.vpn.unblock.proxy.vpn.master.pro" />
+        <package android:name="com.cloudflare.onedotonedotonedotone" />
+        <package android:name="com.nordvpn.android" />
+        <package android:name="com.expressvpn.vpn" />
+        <package android:name="ch.protonvpn.android" />
+        <package android:name="org.torproject.torbrowser" />
+        <package android:name="org.torproject.android" />
+        <package android:name="com.wireguard.android" />
+        <package android:name="org.openvpn.openvpn" />
+        <package android:name="de.blinkt.openvpn" />
+        <package android:name="com.psiphon3.subscription" />
+        <package android:name="com.psiphon3" />
+        <package android:name="com.fast.free.unblock.secure.vpn" />
+        <package android:name="hotspotshield.android.vpn" />
+        <package android:name="com.purevpn.android" />
+        <package android:name="com.surfshark.vpnclient.android" />
+        <package android:name="com.windscribe.vpn" />
+        <package android:name="com.vpnhub.vpn" />
+        <package android:name="com.anchorfree.vpnsentry" />
+        <package android:name="com.mullvad.vpn" />
+        <package android:name="net.mullvad.mullvadvpn" />
+        <package android:name="com.tunnelbear.android" />
+        <package android:name="org.proxydroid" />
+        <package android:name="com.github.shadowsocks" />
+        <package android:name="com.cyberghostvpn.android" />
+        <package android:name="com.privateinternetaccess.android" />
+        <package android:name="com.ipvanish.android" />
+        <package android:name="com.vpn.lat" />
+        <package android:name="com.vpn.free.master" />
+        <package android:name="com.supervpn.vpn" />
+        <package android:name="com.freevpn.android" />
         <package android:name="com.google.android.verifier" />
         <!-- If your app opens https URLs -->
         <intent>

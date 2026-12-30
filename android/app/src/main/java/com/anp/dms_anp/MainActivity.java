@@ -10,6 +10,8 @@ import android.net.Network;
 import android.net.NetworkCapabilities;
 import android.net.NetworkInfo;
 import android.net.Uri;
+import android.print.PrintJob;
+import android.print.PrintManager;
 import android.os.Build;
 import android.provider.Settings;
 import android.telephony.SubscriptionInfo;
@@ -31,6 +33,9 @@ import java.util.Locale;
 import java.util.Set;
 
 public class MainActivity extends FlutterFragmentActivity {
+    private static final int PAYMENT_WIFI_REQUEST = 4701;
+    private MethodChannel.Result pendingWifiSelection;
+    private PrintJob paymentPrintJob;
     private static final String TAG = "SimPhone";
     private static final String DEVELOPER_MODE_CHANNEL = "dms_anp/developer_mode";
     private static final String SIM_PHONE_CHANNEL = "dms_anp/sim_phone";
@@ -39,6 +44,54 @@ public class MainActivity extends FlutterFragmentActivity {
     @Override
     public void configureFlutterEngine(@NonNull FlutterEngine flutterEngine) {
         super.configureFlutterEngine(flutterEngine);
+        new MethodChannel(flutterEngine.getDartExecutor().getBinaryMessenger(), "dms_anp/payment_print")
+                .setMethodCallHandler((call, result) -> {
+                    if ("chooseWifi".equals(call.method)) {
+                        String action = Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q
+                                ? Settings.Panel.ACTION_WIFI : Settings.ACTION_WIFI_SETTINGS;
+                        if (pendingWifiSelection != null) {
+                            result.error("WIFI_BUSY", "Pemilih Wi-Fi sedang terbuka.", null);
+                            return;
+                        }
+                        try {
+                            pendingWifiSelection = result;
+                            startActivityForResult(new Intent(action), PAYMENT_WIFI_REQUEST);
+                        } catch (android.content.ActivityNotFoundException ex) {
+                            pendingWifiSelection = null;
+                            result.error("WIFI_UNAVAILABLE", "Pengaturan Wi-Fi tidak tersedia.", null);
+                        }
+                    } else if ("print".equals(call.method)) {
+                        if (!hasWifiConnection()) {
+                            result.success(false);
+                            return;
+                        }
+                        String name = call.argument("name");
+                        byte[] bytes = call.argument("bytes");
+                        PrintManager manager = (PrintManager) getSystemService(Context.PRINT_SERVICE);
+                        if (manager == null || name == null || bytes == null || bytes.length == 0) {
+                            result.error("PRINT_UNAVAILABLE", "Layanan cetak tidak tersedia.", null);
+                            return;
+                        }
+                        paymentPrintJob = manager.print(name, new PaymentPrintAdapter(name, bytes), null);
+                        result.success(paymentPrintJob != null);
+                    } else if ("printStatus".equals(call.method)) {
+                        if (paymentPrintJob == null) {
+                            result.success("unknown");
+                        } else if (paymentPrintJob.isCompleted()) {
+                            result.success(paymentPrintJob.getInfo().getPrinterId() != null
+                                    ? "completed" : "saved");
+                        } else if (paymentPrintJob.isCancelled()) {
+                            result.success("cancelled");
+                        } else if (paymentPrintJob.isFailed()) {
+                            result.success("failed");
+                        } else {
+                            result.success("pending");
+                        }
+                    } else {
+                        result.notImplemented();
+                    }
+                });
+
         new MethodChannel(
                 flutterEngine.getDartExecutor().getBinaryMessenger(),
                 DEVELOPER_MODE_CHANNEL
@@ -113,6 +166,29 @@ public class MainActivity extends FlutterFragmentActivity {
                 result.notImplemented();
             }
         });
+    }
+
+    @Override
+    protected void onActivityResult(int requestCode, int resultCode, Intent data) {
+        super.onActivityResult(requestCode, resultCode, data);
+        if (requestCode == PAYMENT_WIFI_REQUEST && pendingWifiSelection != null) {
+            MethodChannel.Result selection = pendingWifiSelection;
+            pendingWifiSelection = null;
+            selection.success(hasWifiConnection());
+        }
+    }
+
+    private boolean hasWifiConnection() {
+        ConnectivityManager manager = (ConnectivityManager) getSystemService(Context.CONNECTIVITY_SERVICE);
+        if (manager == null) return false;
+        for (Network network : manager.getAllNetworks()) {
+            NetworkCapabilities caps = manager.getNetworkCapabilities(network);
+            if (caps != null && caps.hasTransport(NetworkCapabilities.TRANSPORT_WIFI)
+                    && !caps.hasTransport(NetworkCapabilities.TRANSPORT_VPN)) {
+                return true;
+            }
+        }
+        return false;
     }
 
     private boolean isVpnActive() {

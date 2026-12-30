@@ -1,3 +1,4 @@
+import 'package:dms_anp/src/pages/pb/PrCreateTab.dart' show PoCreateTab;
 import 'package:dms_anp/src/Helper/Provider.dart';
 import 'package:dms_anp/src/pages/ViewDashboard.dart';
 import 'package:dms_anp/src/pages/po/PoDetail.dart';
@@ -35,6 +36,7 @@ class PoHeaderPage extends StatefulWidget {
 class _PoHeaderPageState extends State<PoHeaderPage> {
   GlobalKey globalScaffoldKey = GlobalKey<ScaffoldState>();
   List poList = []; //
+  final _listRequests = <String, int>{};
   bool isLoading = true;
   String searchQuery = '';
   List poApprovedListGte5jt = [];
@@ -70,7 +72,9 @@ class _PoHeaderPageState extends State<PoHeaderPage> {
     super.initState();
     fetchOutstandingPrData('');
     fetchPoData('');
+    fetchPoApprovedDataLt5jt('');
     fetchPoApprovedDataGte5jt('');
+    fetchPoReceiveHeader('');
     fetchPoPrintData('');
     if (EasyLoading.isShow) {
       EasyLoading.dismiss();
@@ -83,8 +87,12 @@ class _PoHeaderPageState extends State<PoHeaderPage> {
   }
 
   Future<void> fetchPoData(String search) async {
+    const key = 'fetchPoData';
+    final request = (_listRequests[key] ?? 0) + 1;
+    _listRequests[key] = request;
     //OUTSTANDING
     SharedPreferences prefs = await SharedPreferences.getInstance();
+    if (!mounted || _listRequests[key] != request) return;
     var username = prefs.getString('name');
     setState(() {
       isLoading = true;
@@ -99,11 +107,12 @@ class _PoHeaderPageState extends State<PoHeaderPage> {
     if (hasAksesPO) {
       try {
         var baseUrl = GlobalData.baseUrl +
-            'api/po/po_header.jsp?method=list-po-header&search=$search';
+            'api/po/po_header.jsp?method=list-po-header&search=${Uri.encodeQueryComponent(search.trim())}';
         print("po_header");
         print(baseUrl);
         var url = Uri.parse(baseUrl);
         var res = await http.get(url);
+        if (!mounted || _listRequests[key] != request) return;
 
         if (res.statusCode == 200) {
           setState(() {
@@ -114,6 +123,7 @@ class _PoHeaderPageState extends State<PoHeaderPage> {
           throw Exception("Failed to load data");
         }
       } catch (e) {
+        if (!mounted || _listRequests[key] != request) return;
         setState(() {
           isLoading = false;
         });
@@ -122,7 +132,11 @@ class _PoHeaderPageState extends State<PoHeaderPage> {
   }
 
   Future<void> fetchOutstandingPrData(String search) async {
+    const key = 'fetchOutstandingPrData';
+    final request = (_listRequests[key] ?? 0) + 1;
+    _listRequests[key] = request;
     SharedPreferences prefs = await SharedPreferences.getInstance();
+    if (!mounted || _listRequests[key] != request) return;
     var username = prefs.getString('name');
     final hasAksesPO = globals.akses_pages != null &&
         globals.akses_pages
@@ -141,6 +155,7 @@ class _PoHeaderPageState extends State<PoHeaderPage> {
         });
         print(url);
         final res = await http.get(url);
+        if (!mounted || _listRequests[key] != request) return;
         if (res.statusCode == 200) {
           final body = json.decode(res.body);
           if (body is Map &&
@@ -160,6 +175,7 @@ class _PoHeaderPageState extends State<PoHeaderPage> {
           }
         }
       } catch (e) {
+        if (!mounted || _listRequests[key] != request) return;
         // Endpoint belum ada, fallback ke list kosong.
       }
     }
@@ -347,7 +363,11 @@ class _PoHeaderPageState extends State<PoHeaderPage> {
   }
 
   Future<void> fetchPoApprovedDataGte5jt(String search) async {
+    const key = 'fetchPoApprovedDataGte5jt';
+    final request = (_listRequests[key] ?? 0) + 1;
+    _listRequests[key] = request;
     SharedPreferences prefs = await SharedPreferences.getInstance();
+    if (!mounted || _listRequests[key] != request) return;
     var username = prefs.getString('name');
     // final hasAksesPO = globals.akses_pages != null &&
     //     globals.akses_pages
@@ -367,11 +387,12 @@ class _PoHeaderPageState extends State<PoHeaderPage> {
       });
       try {
         var baseUrl = GlobalData.baseUrl +
-            'api/po/list_approved_po.jsp?method=list-po&userid=$username' +
-            (search.isNotEmpty ? '&search=$search' : '');
+            'api/po/list_approved_po.jsp?method=list-po&userid=${Uri.encodeQueryComponent(username ?? "")}' +
+            (search.isNotEmpty ? '&search=${Uri.encodeQueryComponent(search.trim())}' : '');
         print(baseUrl);
         var url = Uri.parse(baseUrl);
         var res = await http.get(url);
+        if (!mounted || _listRequests[key] != request) return;
         if (res.statusCode == 200) {
           var body = json.decode(res.body);
           if (body is Map &&
@@ -390,6 +411,7 @@ class _PoHeaderPageState extends State<PoHeaderPage> {
           throw Exception("Failed to load approved data");
         }
       } catch (e) {
+        if (!mounted || _listRequests[key] != request) return;
         setState(() {
           isLoadingApprovedGte5jt = false;
         });
@@ -403,7 +425,11 @@ class _PoHeaderPageState extends State<PoHeaderPage> {
   }
 
   Future<void> fetchPoApprovedDataLt5jt(String search) async {
+    const key = 'fetchPoApprovedDataLt5jt';
+    final request = (_listRequests[key] ?? 0) + 1;
+    _listRequests[key] = request;
     SharedPreferences prefs = await SharedPreferences.getInstance();
+    if (!mounted || _listRequests[key] != request) return;
     var username = prefs.getString('name');
     final hasAksesPO = globals.akses_pages != null &&
         globals.akses_pages
@@ -418,10 +444,11 @@ class _PoHeaderPageState extends State<PoHeaderPage> {
       try {
         var baseUrl = GlobalData.baseUrl +
             'api/po/list_approved_po2.jsp?method=list-po' +
-            (search.isNotEmpty ? '&search=$search' : '');
+            (search.isNotEmpty ? '&search=${Uri.encodeQueryComponent(search.trim())}' : '');
         print(baseUrl);
         var url = Uri.parse(baseUrl);
         var res = await http.get(url);
+        if (!mounted || _listRequests[key] != request) return;
         if (res.statusCode == 200) {
           var body = json.decode(res.body);
           if (body is Map &&
@@ -442,6 +469,7 @@ class _PoHeaderPageState extends State<PoHeaderPage> {
           throw Exception("Failed to load approved data");
         }
       } catch (e) {
+        if (!mounted || _listRequests[key] != request) return;
         setState(() {
           isLoadingApprovedLt5jt = false;
         });
@@ -455,7 +483,11 @@ class _PoHeaderPageState extends State<PoHeaderPage> {
   }
 
   Future<void> fetchPoPrintData(String search, {String? ponbr}) async {
+    const key = 'fetchPoPrintData';
+    final request = (_listRequests[key] ?? 0) + 1;
+    _listRequests[key] = request;
     SharedPreferences prefs = await SharedPreferences.getInstance();
+    if (!mounted || _listRequests[key] != request) return;
     var username = prefs.getString('name');
     final hasAksesPO = globals.akses_pages != null &&
         globals.akses_pages
@@ -480,6 +512,7 @@ class _PoHeaderPageState extends State<PoHeaderPage> {
         final url = Uri.parse('${GlobalData.baseUrl}api/po/list_print_po.jsp')
             .replace(queryParameters: queryParams);
         final res = await http.get(url);
+        if (!mounted || _listRequests[key] != request) return;
         if (res.statusCode == 200) {
           final body = json.decode(res.body);
           if (body is Map && body['status'] == 'success') {
@@ -498,6 +531,7 @@ class _PoHeaderPageState extends State<PoHeaderPage> {
           throw Exception("Failed to load print data");
         }
       } catch (e) {
+        if (!mounted || _listRequests[key] != request) return;
         setState(() {
           isLoadingPoPrint = false;
         });
@@ -511,7 +545,11 @@ class _PoHeaderPageState extends State<PoHeaderPage> {
   }
 
   Future<void> fetchPoReceiveHeader(String search) async {
+    const key = 'fetchPoReceiveHeader';
+    final request = (_listRequests[key] ?? 0) + 1;
+    _listRequests[key] = request;
     SharedPreferences prefs = await SharedPreferences.getInstance();
+    if (!mounted || _listRequests[key] != request) return;
     var username = prefs.getString('name');
     final hasAksesPO = globals.akses_pages != null &&
         globals.akses_pages
@@ -533,6 +571,7 @@ class _PoHeaderPageState extends State<PoHeaderPage> {
         if (search.trim().isNotEmpty) 'search': search.trim(),
       });
       final res = await http.get(url);
+        if (!mounted || _listRequests[key] != request) return;
       if (res.statusCode == 200) {
         final body = json.decode(res.body);
         if (body is Map &&
@@ -561,6 +600,7 @@ class _PoHeaderPageState extends State<PoHeaderPage> {
         }
       }
     } catch (e) {
+      if (!mounted || _listRequests[key] != request) return;
       // ignore
     }
     setState(() {
@@ -845,36 +885,20 @@ class _PoHeaderPageState extends State<PoHeaderPage> {
 
   Widget buildSearchFieldApprovedLesThan5jt() {
     return _buildSearchFieldBox(
-      hintText: "Cari Vendor / PO Approved < 5jt",
+      hintText: "Cari Vendor / Nomor PO < 5jt",
       onChanged: (val) {
         searchApprovedQueryLt5jt = val;
-        () async {
-          if (!EasyLoading.isShow) {
-            EasyLoading.show();
-          }
-          await fetchPoApprovedDataLt5jt(searchApprovedQueryLt5jt);
-          if (EasyLoading.isShow) {
-            EasyLoading.dismiss();
-          }
-        }();
+        fetchPoApprovedDataLt5jt(searchApprovedQueryLt5jt);
       },
     );
   }
 
   Widget buildSearchFieldApproved() {
     return _buildSearchFieldBox(
-      hintText: "Cari Vendor / PO Approved >= 5jt",
+      hintText: "Cari Vendor / Nomor PO >= 5jt",
       onChanged: (val) {
         searchApprovedQueryGte5jt = val;
-        () async {
-          if (!EasyLoading.isShow) {
-            EasyLoading.show();
-          }
-          await fetchPoApprovedDataGte5jt(searchApprovedQueryGte5jt);
-          if (EasyLoading.isShow) {
-            EasyLoading.dismiss();
-          }
-        }();
+        fetchPoApprovedDataGte5jt(searchApprovedQueryGte5jt);
       },
     );
   }
@@ -909,7 +933,7 @@ class _PoHeaderPageState extends State<PoHeaderPage> {
       },
       child: DefaultTabController(
         key: globalScaffoldKey,
-        length: 6,
+        length: 7,
         child: Scaffold(
           backgroundColor: backgroundColor,
           appBar: AppBar(
@@ -935,56 +959,27 @@ class _PoHeaderPageState extends State<PoHeaderPage> {
               isScrollable: true,
               labelPadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 4),
               onTap: (index) async {
-                if (index == 1) {
-                  if (!EasyLoading.isShow) {
-                    EasyLoading.show();
-                  }
-                  await fetchPoData(searchQuery);
-                  if (EasyLoading.isShow) {
-                    EasyLoading.dismiss();
-                  }
-                } else if (index == 2) {
-                  if (!EasyLoading.isShow) {
-                    EasyLoading.show();
-                  }
-                  await fetchPoApprovedDataLt5jt(searchApprovedQueryLt5jt);
-                  if (EasyLoading.isShow) {
-                    EasyLoading.dismiss();
-                  }
-                } else if (index == 3) {
-                  if (!EasyLoading.isShow) {
-                    EasyLoading.show();
-                  }
-                  await fetchPoApprovedDataGte5jt(searchApprovedQueryGte5jt);
-                  if (EasyLoading.isShow) {
-                    EasyLoading.dismiss();
-                  }
-                } else if (index == 4) {
-                  if (!EasyLoading.isShow) {
-                    EasyLoading.show();
-                  }
-                  await fetchPoPrintData(searchPoPrintQuery);
-                  if (EasyLoading.isShow) {
-                    EasyLoading.dismiss();
-                  }
-                } else if (index == 5) {
-                  if (!EasyLoading.isShow) {
-                    EasyLoading.show();
-                  }
-                  await fetchPoReceiveHeader(searchPoReceiveQuery);
-                  if (EasyLoading.isShow) {
-                    EasyLoading.dismiss();
-                  }
+                final refresh = switch (index) {
+                  1 => () => fetchPoApprovedDataLt5jt(searchApprovedQueryLt5jt),
+                  2 => () => fetchPoApprovedDataGte5jt(searchApprovedQueryGte5jt),
+                  3 => () => fetchPoData(searchQuery),
+                  4 => () => fetchOutstandingPrData(searchOutstandingPrQuery),
+                  5 => () => fetchPoPrintData(searchPoPrintQuery),
+                  6 => () => fetchPoReceiveHeader(searchPoReceiveQuery),
+                  _ => null,
+                };
+                if (refresh == null) return;
+                if (!EasyLoading.isShow) EasyLoading.show();
+                try {
+                  await refresh();
+                } finally {
+                  if (EasyLoading.isShow) EasyLoading.dismiss();
                 }
               },
               tabs: const [
                 Tab(
-                  icon: Icon(Icons.pending_actions_outlined, size: 20, color: Colors.white),
-                  text: 'Outstanding PR',
-                ),
-                Tab(
-                  icon: Icon(Icons.assignment_outlined, size: 20, color: Colors.white),
-                  text: 'Outstanding PO',
+                  icon: Icon(Icons.add_circle_outline, size: 20, color: Colors.white),
+                  text: 'Create PO',
                 ),
                 Tab(
                   icon: Icon(Icons.check_circle_outline, size: 20, color: Colors.white),
@@ -993,6 +988,14 @@ class _PoHeaderPageState extends State<PoHeaderPage> {
                 Tab(
                   icon: Icon(Icons.verified_outlined, size: 20, color: Colors.white),
                   text: 'PO Appv >= 5jt',
+                ),
+                Tab(
+                  icon: Icon(Icons.assignment_outlined, size: 20, color: Colors.white),
+                  text: 'Outstanding PO',
+                ),
+                Tab(
+                  icon: Icon(Icons.pending_actions_outlined, size: 20, color: Colors.white),
+                  text: 'Outstanding PR',
                 ),
                 Tab(
                   icon: Icon(Icons.print_outlined, size: 20, color: Colors.white),
@@ -1007,153 +1010,7 @@ class _PoHeaderPageState extends State<PoHeaderPage> {
           ),
           body: TabBarView(
             children: [
-              Column(
-                children: <Widget>[
-                  buildSearchFieldOutstandingPr(),
-                  Expanded(
-                    child: isLoadingOutstandingPr
-                        ? Center(
-                            child:
-                                CircularProgressIndicator(color: primaryOrange))
-                        : outstandingPrList.isEmpty
-                            ? Center(
-                                child: Text("Tidak ada data",
-                                    style: TextStyle(color: Colors.grey)))
-                            : ListView.builder(
-                                padding: const EdgeInsets.symmetric(
-                                    horizontal: 8, vertical: 4),
-                                itemCount: outstandingPrList.length,
-                                itemBuilder: (context, index) {
-                                  final pr = outstandingPrList[index];
-                                  final pbnbr = _j(pr, ['pbnbr', 'PBNBR']);
-                                  return _pmListCard(
-                                    title: pbnbr,
-                                    trailing: _badge("PR",
-                                        bg: const Color(0xFFE3F2FD),
-                                        fg: const Color(0xFF1565C0)),
-                                    children: [
-                                      _kv("PBDATE",
-                                          _j(pr, ['pbdate', 'PBDATE'])),
-                                      _kv("PBNBR", pbnbr),
-                                      _kv("TYPEPO",
-                                          _j(pr, ['typepo', 'TYPEPO'])),
-                                      _kv(
-                                          "TOWAREHOUSE",
-                                          _j(pr, [
-                                            'towarehouse',
-                                            'TOWAREHOUSE'
-                                          ])),
-                                      _kv("PBNOTES",
-                                          _j(pr, ['pbnotes', 'PBNOTES'])),
-                                      _kv(
-                                          "CREATED_USER",
-                                          _j(pr, [
-                                            'created_user',
-                                            'CREATED_USER'
-                                          ])),
-                                      _kv(
-                                          "CREATED_DATETIME",
-                                          _j(pr, [
-                                            'created_datetime',
-                                            'CREATED_DATETIME'
-                                          ])),
-                                    ],
-                                    action: Row(
-                                      children: [
-                                        ElevatedButton.icon(
-                                          icon: const Icon(
-                                              Icons.visibility_outlined,
-                                              size: 16,
-                                              color: Colors.white),
-                                          label: const Text("View Detail",
-                                              style: TextStyle(
-                                                  fontSize: 12,
-                                                  fontWeight: FontWeight.bold,
-                                                  color: Colors.white)),
-                                          style: pmBtnStyle(accentOrange),
-                                          onPressed: () {
-                                            _showOutstandingPrDetailDialog(
-                                                pbnbr);
-                                          },
-                                        ),
-                                      ],
-                                    ),
-                                  );
-                                },
-                              ),
-                  ),
-                ],
-              ),
-              Column(
-                children: <Widget>[
-                  buildSearchField(),
-                  Expanded(
-                    child: isLoading
-                        ? Center(
-                            child:
-                                CircularProgressIndicator(color: primaryOrange))
-                        : poList.isEmpty
-                            ? Center(
-                                child: Text("Tidak ada data",
-                                    style: TextStyle(color: Colors.grey)))
-                            : ListView.builder(
-                                padding: const EdgeInsets.symmetric(
-                                    horizontal: 8, vertical: 4),
-                                itemCount: poList.length,
-                                itemBuilder: (context, index) {
-                                  var po = poList[index];
-                                  final ponbr =
-                                      (po['ponbr'] ?? '').toString();
-                                  return _pmListCard(
-                                    title: ponbr,
-                                    trailing: _badge("OUTSTANDING",
-                                        bg: const Color(0xFFFFF3E0),
-                                        fg: const Color(0xFFE65100)),
-                                    children: [
-                                      _kv("CpyName",
-                                          (po['cpyname'] ?? '').toString()),
-                                      _kv("PoNBR", ponbr),
-                                      _kv("Warehouse",
-                                          (po['towarehouse'] ?? '').toString()),
-                                      _kv("Po Date",
-                                          (po['podate'] ?? '').toString()),
-                                      _kv("Loc",
-                                          (po['locid'] ?? '').toString()),
-                                      _kv("Notes",
-                                          (po['notes'] ?? '').toString()),
-                                    ],
-                                    action: Row(
-                                      children: [
-                                        ElevatedButton.icon(
-                                          icon: const Icon(Icons.info_outline,
-                                              size: 16, color: Colors.white),
-                                          label: const Text("Detail",
-                                              style: TextStyle(
-                                                  fontSize: 12,
-                                                  fontWeight: FontWeight.bold,
-                                                  color: Colors.white)),
-                                          style: pmBtnStyle(accentOrange),
-                                          onPressed: () {
-                                            if (!EasyLoading.isShow) {
-                                              EasyLoading.show();
-                                            }
-                                            Navigator.push(
-                                              context,
-                                              MaterialPageRoute(
-                                                builder: (context) =>
-                                                    PoDetail(ponbr: ponbr),
-                                              ),
-                                            );
-                                          },
-                                        ),
-                                      ],
-                                    ),
-                                  );
-                                },
-                              ),
-                  ),
-                ],
-              ),
+              const PoCreateTab(),
               Column(
                 children: <Widget>[
                   buildSearchFieldApprovedLesThan5jt(),
@@ -1292,7 +1149,7 @@ class _PoHeaderPageState extends State<PoHeaderPage> {
                                                       try {
                                                         final uri = Uri.parse(
                                                             GlobalData.baseUrl +
-                                                                'api/po/approved_po.jsp?method=approve-po&ponbr=$ponbr&userid=$username');
+                                                                'api/po/approved_po.jsp?method=approve-po&ponbr=$ponbr&userid=${Uri.encodeQueryComponent(username ?? "")}');
                                                         final res = await http
                                                             .get(uri)
                                                             .timeout(const Duration(
@@ -1516,7 +1373,7 @@ class _PoHeaderPageState extends State<PoHeaderPage> {
                                                       try {
                                                         final uri = Uri.parse(
                                                             GlobalData.baseUrl +
-                                                                'api/po/approved_po.jsp?method=approve-po&ponbr=$ponbr&userid=$username');
+                                                                'api/po/approved_po.jsp?method=approve-po&ponbr=$ponbr&userid=${Uri.encodeQueryComponent(username ?? "")}');
                                                         final res = await http
                                                             .get(uri)
                                                             .timeout(const Duration(
@@ -1592,6 +1449,153 @@ class _PoHeaderPageState extends State<PoHeaderPage> {
                                                 ],
                                               ),
                                             );
+                                          },
+                                        ),
+                                      ],
+                                    ),
+                                  );
+                                },
+                              ),
+                  ),
+                ],
+              ),
+              Column(
+                children: <Widget>[
+                  buildSearchField(),
+                  Expanded(
+                    child: isLoading
+                        ? Center(
+                            child:
+                                CircularProgressIndicator(color: primaryOrange))
+                        : poList.isEmpty
+                            ? Center(
+                                child: Text("Tidak ada data",
+                                    style: TextStyle(color: Colors.grey)))
+                            : ListView.builder(
+                                padding: const EdgeInsets.symmetric(
+                                    horizontal: 8, vertical: 4),
+                                itemCount: poList.length,
+                                itemBuilder: (context, index) {
+                                  var po = poList[index];
+                                  final ponbr =
+                                      (po['ponbr'] ?? '').toString();
+                                  return _pmListCard(
+                                    title: ponbr,
+                                    trailing: _badge("OUTSTANDING",
+                                        bg: const Color(0xFFFFF3E0),
+                                        fg: const Color(0xFFE65100)),
+                                    children: [
+                                      _kv("CpyName",
+                                          (po['cpyname'] ?? '').toString()),
+                                      _kv("PoNBR", ponbr),
+                                      _kv("Warehouse",
+                                          (po['towarehouse'] ?? '').toString()),
+                                      _kv("Po Date",
+                                          (po['podate'] ?? '').toString()),
+                                      _kv("Loc",
+                                          (po['locid'] ?? '').toString()),
+                                      _kv("Notes",
+                                          (po['notes'] ?? '').toString()),
+                                    ],
+                                    action: Row(
+                                      children: [
+                                        ElevatedButton.icon(
+                                          icon: const Icon(Icons.info_outline,
+                                              size: 16, color: Colors.white),
+                                          label: const Text("Detail",
+                                              style: TextStyle(
+                                                  fontSize: 12,
+                                                  fontWeight: FontWeight.bold,
+                                                  color: Colors.white)),
+                                          style: pmBtnStyle(accentOrange),
+                                          onPressed: () {
+                                            if (!EasyLoading.isShow) {
+                                              EasyLoading.show();
+                                            }
+                                            Navigator.push(
+                                              context,
+                                              MaterialPageRoute(
+                                                builder: (context) =>
+                                                    PoDetail(ponbr: ponbr),
+                                              ),
+                                            );
+                                          },
+                                        ),
+                                      ],
+                                    ),
+                                  );
+                                },
+                              ),
+                  ),
+                ],
+              ),
+              Column(
+                children: <Widget>[
+                  buildSearchFieldOutstandingPr(),
+                  Expanded(
+                    child: isLoadingOutstandingPr
+                        ? Center(
+                            child:
+                                CircularProgressIndicator(color: primaryOrange))
+                        : outstandingPrList.isEmpty
+                            ? Center(
+                                child: Text("Tidak ada data",
+                                    style: TextStyle(color: Colors.grey)))
+                            : ListView.builder(
+                                padding: const EdgeInsets.symmetric(
+                                    horizontal: 8, vertical: 4),
+                                itemCount: outstandingPrList.length,
+                                itemBuilder: (context, index) {
+                                  final pr = outstandingPrList[index];
+                                  final pbnbr = _j(pr, ['pbnbr', 'PBNBR']);
+                                  return _pmListCard(
+                                    title: pbnbr,
+                                    trailing: _badge("PR",
+                                        bg: const Color(0xFFE3F2FD),
+                                        fg: const Color(0xFF1565C0)),
+                                    children: [
+                                      _kv("PBDATE",
+                                          _j(pr, ['pbdate', 'PBDATE'])),
+                                      _kv("PBNBR", pbnbr),
+                                      _kv("TYPEPO",
+                                          _j(pr, ['typepo', 'TYPEPO'])),
+                                      _kv(
+                                          "TOWAREHOUSE",
+                                          _j(pr, [
+                                            'towarehouse',
+                                            'TOWAREHOUSE'
+                                          ])),
+                                      _kv("PBNOTES",
+                                          _j(pr, ['pbnotes', 'PBNOTES'])),
+                                      _kv(
+                                          "CREATED_USER",
+                                          _j(pr, [
+                                            'created_user',
+                                            'CREATED_USER'
+                                          ])),
+                                      _kv(
+                                          "CREATED_DATETIME",
+                                          _j(pr, [
+                                            'created_datetime',
+                                            'CREATED_DATETIME'
+                                          ])),
+                                    ],
+                                    action: Row(
+                                      children: [
+                                        ElevatedButton.icon(
+                                          icon: const Icon(
+                                              Icons.visibility_outlined,
+                                              size: 16,
+                                              color: Colors.white),
+                                          label: const Text("View Detail",
+                                              style: TextStyle(
+                                                  fontSize: 12,
+                                                  fontWeight: FontWeight.bold,
+                                                  color: Colors.white)),
+                                          style: pmBtnStyle(accentOrange),
+                                          onPressed: () {
+                                            _showOutstandingPrDetailDialog(
+                                                pbnbr);
                                           },
                                         ),
                                       ],

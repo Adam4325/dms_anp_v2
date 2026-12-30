@@ -72,6 +72,8 @@ flutter {
 }
 
 dependencies {
+    // Gunakan ML Kit dengan dukungan halaman memori 16 KB.
+    implementation 'com.google.mlkit:barcode-scanning:17.3.0'
     coreLibraryDesugaring 'com.android.tools:desugar_jdk_libs:2.1.5'
     implementation platform('com.google.firebase:firebase-bom:28.4.0')  // Firebase BoM
     implementation 'com.google.firebase:firebase-messaging'              // Firebase Messaging

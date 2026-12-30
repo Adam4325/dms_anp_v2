@@ -163,7 +163,7 @@ class _LoginPageState extends State<LoginPage> {
     final Uri url = Uri.parse(baseUrl);
     print(baseUrl);
     try {
-      final response = await http.get(url);
+      final response = await http.get(url).timeout(const Duration(seconds: 5));
 
       if (response.statusCode == 200) {
         final datas = jsonDecode(response.body);
@@ -268,9 +268,10 @@ class _LoginPageState extends State<LoginPage> {
         EasyLoading.show();
       }
 
-      final response = isFinger
-          ? await http.get(fingerprintUri, headers: headers)
-          : await http.post(loginUri, body: queryParams);
+      final response = await (isFinger
+              ? http.get(fingerprintUri, headers: headers)
+              : http.post(loginUri, body: queryParams))
+          .timeout(const Duration(seconds: 15));
       if (response.statusCode != 200) {
         EasyLoading.dismiss();
         final ctx = globalScaffoldKey.currentContext ?? context;
@@ -472,12 +473,18 @@ class _LoginPageState extends State<LoginPage> {
           }
         }
       }
+    } on TimeoutException {
+      if (mounted) {
+        alert(context, 0, "Server login belum merespons. Silakan coba lagi.",
+            "error");
+      }
     } catch (e) {
-      EasyLoading.dismiss();
       if (mounted) {
         alert(context, 0, "Login belum dapat diselesaikan. Silakan coba lagi.", "error");
       }
       debugPrint('Gagal menyiapkan sesi login: ${e.runtimeType}');
+    } finally {
+      if (EasyLoading.isShow) EasyLoading.dismiss();
     }
   }
 

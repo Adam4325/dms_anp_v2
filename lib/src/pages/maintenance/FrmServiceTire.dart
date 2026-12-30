@@ -4924,40 +4924,26 @@ class _FrmServiceTireState extends State<FrmServiceTire>
                         label: tireBtnLabel('Add Tire Insp.'),
                         style: tireBtnStyle(primaryOrange),
                         onPressed: () async {
-                          SharedPreferences prefs =
-                              await SharedPreferences.getInstance();
-                          Timer(Duration(seconds: 1), () async {
-                            var tireType =
-                                prefs.getString("tire_vhttype").toString();
-
-                            //tireType = 'LT';//DEV
-                            //prefs.setString("tire_vhttype",tireType).toString();//DEV
-                            //prefs.setString("tire_vhcid","B 9293 YU/B 9293 YU").toString();//DEV
-                            if (tireType == null || tireType == "") return;
-                            var total_km = await GetTotalKM(
-                                true, prefs.getString("tire_vhcid").toString());
-
-                            //prefs.setString("tire_total_km", total_km).toString();
-
-                            if (tireType == "TRAIL") {
-                              Navigator.pushReplacement(
-                                  context,
-                                  MaterialPageRoute(
-                                      builder: (context) => TireTriller()));
-                            }
-                            if (tireType == "TR") {
-                              Navigator.pushReplacement(
-                                  context,
-                                  MaterialPageRoute(
-                                      builder: (context) => TireTronton()));
-                            }
-                            if (tireType == "LT") {
-                              Navigator.pushReplacement(
-                                  context,
-                                  MaterialPageRoute(
-                                      builder: (context) => TireLT()));
-                            }
-                          });
+                          final prefs = await SharedPreferences.getInstance();
+                          if (!mounted) return;
+                          final vehicle = prefs.getString('tire_vhcid') ?? '';
+                          final page = switch (prefs.getString('tire_vhttype')) {
+                            'TRAIL' => const TireTriller(),
+                            'TR' => const TireTronton(),
+                            'LT' => const TireLT(),
+                            _ => null,
+                          };
+                          if (vehicle.isEmpty || page == null) {
+                            alert(context, 0, 'Pilih kendaraan untuk inspeksi ban.', 'Warning');
+                            return;
+                          }
+                          final km = await GetTotalKM(true, vehicle);
+                          await prefs.setString('tire_total_km', km);
+                          if (!mounted) return;
+                          Navigator.pushReplacement(
+                            context,
+                            MaterialPageRoute(builder: (_) => page),
+                          );
                         },
                       ),
                     ),

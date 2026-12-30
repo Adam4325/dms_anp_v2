@@ -17,6 +17,7 @@ import 'package:dms_anp/src/pages/FrmAttendance.dart';
 import 'package:dms_anp/src/pages/FrmAttendanceAdvance.dart';
 import 'package:dms_anp/src/pages/FrmCHK.dart';
 import 'package:dms_anp/src/pages/FrmCreateAntrianNewDriver.dart';
+import 'package:dms_anp/src/pages/payment/PaymentPage.dart';
 import 'package:dms_anp/src/pages/FrmPlayBack.dart';
 import 'package:dms_anp/src/pages/FrmSetKmByDriver.dart';
 import 'package:dms_anp/src/pages/MapAddress.dart';
@@ -5724,6 +5725,20 @@ class _ViewDashboardState extends State<ViewDashboard>
 
     // âœ… Original menu handling logic remains the same
 
+    final isAdminQueue = username.trim().toUpperCase() == 'ADMIN' &&
+        anpService.title?.trim().toUpperCase() == 'ANTRIAN';
+    if (isAdminQueue || (anpService.idKey == 5 && loginname == 'DRIVER')) {
+      final prefs = await SharedPreferences.getInstance();
+      await prefs.setString("page_antrian", "NOBUJNUMBER");
+      await prefs.setString("p2h_antrian", "true");
+      if (!mounted) return;
+      Navigator.pushReplacement(
+        context,
+        MaterialPageRoute(builder: (context) => FrmCreateAntrianNewDriver()),
+      );
+      return;
+    }
+
     if (anpService.idKey == 1) {
       print("MAPS ${loginname}");
       //return;
@@ -5859,111 +5874,97 @@ class _ViewDashboardState extends State<ViewDashboard>
         );
       });
     } else if (anpService.idKey == 5) {
-      if (loginname == "DRIVER") {
-        EasyLoading.show();
-        Timer(Duration(seconds: 1), () async {
-          SharedPreferences prefs = await SharedPreferences.getInstance();
-          prefs.setString("page_antrian", "NOBUJNUMBER");
-          prefs.setString("p2h_antrian", "true");
-          Navigator.pushReplacement(
-            context,
-            MaterialPageRoute(
-                builder: (context) => FrmCreateAntrianNewDriver()),
+      var isOK = globals.akses_pages == null
+          ? globals.akses_pages
+          : globals.akses_pages
+              .where((x) => x == "HR" || x == "HD" || x == "UA");
+      if (isOK != null || allowedByServer) {
+        if (allowedByServer || (isOK?.length ?? 0) > 0) {
+          showDialog(
+            context: context,
+            builder: (context) => new AlertDialog(
+              shape: RoundedRectangleBorder(
+                  borderRadius: BorderRadius.circular(15)),
+              title: new Text('Information'),
+              content: new Text("Gunakan maps untuk pencarian lokasi ?"),
+              actions: <Widget>[
+                new ElevatedButton.icon(
+                  icon: Icon(Icons.close, color: Colors.white, size: 20.0),
+                  label: Text("No"),
+                  onPressed: () async {
+                    Navigator.of(context).pop(false);
+                    SharedPreferences prefs =
+                        await SharedPreferences.getInstance();
+                    prefs.setBool("is_edit", false);
+                    prefs.setString("driver_id", "");
+                    prefs.setString("lat_lon", "");
+                    prefs.setString("p2h_antrian", "true");
+                    Navigator.pushReplacement(
+                      context,
+                      MaterialPageRoute(
+                          builder: (context) => RegisterNewDriver()),
+                    );
+                  },
+                  style: ElevatedButton.styleFrom(
+                      elevation: 0.0,
+                      backgroundColor: Colors.deepOrange,
+                      padding:
+                          EdgeInsets.symmetric(horizontal: 10, vertical: 0),
+                      textStyle: TextStyle(
+                          fontSize: 10, fontWeight: FontWeight.bold)),
+                ),
+                new ElevatedButton.icon(
+                  icon: Icon(Icons.save, color: Colors.white, size: 20.0),
+                  label: Text("Yes"),
+                  onPressed: () async {
+                    Navigator.of(context).pop(false);
+                    SharedPreferences prefs =
+                        await SharedPreferences.getInstance();
+                    prefs.setBool("is_edit", false);
+                    prefs.setString("driver_id", "");
+                    prefs.setString("lat_lon", "");
+                    EasyLoading.show();
+                    Navigator.pushReplacement(
+                      context,
+                      MaterialPageRoute(builder: (context) => MapAddress()),
+                    );
+                  },
+                  style: ElevatedButton.styleFrom(
+                      elevation: 0.0,
+                      backgroundColor:
+                          primaryOrange, // âœ… UPDATED: Orange theme
+                      padding:
+                          EdgeInsets.symmetric(horizontal: 10, vertical: 0),
+                      textStyle: TextStyle(
+                          fontSize: 10, fontWeight: FontWeight.bold)),
+                ),
+              ],
+            ),
           );
-        });
-      } else {
-        var isOK = globals.akses_pages == null
-            ? globals.akses_pages
-            : globals.akses_pages
-                .where((x) => x == "HR" || x == "HD" || x == "UA");
-        if (isOK != null || allowedByServer) {
-          if (allowedByServer || (isOK?.length ?? 0) > 0) {
-            showDialog(
-              context: context,
-              builder: (context) => new AlertDialog(
-                shape: RoundedRectangleBorder(
-                    borderRadius: BorderRadius.circular(15)),
-                title: new Text('Information'),
-                content: new Text("Gunakan maps untuk pencarian lokasi ?"),
-                actions: <Widget>[
-                  new ElevatedButton.icon(
-                    icon: Icon(Icons.close, color: Colors.white, size: 20.0),
-                    label: Text("No"),
-                    onPressed: () async {
-                      Navigator.of(context).pop(false);
-                      SharedPreferences prefs =
-                          await SharedPreferences.getInstance();
-                      prefs.setBool("is_edit", false);
-                      prefs.setString("driver_id", "");
-                      prefs.setString("lat_lon", "");
-                      prefs.setString("p2h_antrian", "true");
-                      Navigator.pushReplacement(
-                        context,
-                        MaterialPageRoute(
-                            builder: (context) => RegisterNewDriver()),
-                      );
-                    },
-                    style: ElevatedButton.styleFrom(
-                        elevation: 0.0,
-                        backgroundColor: Colors.deepOrange,
-                        padding:
-                            EdgeInsets.symmetric(horizontal: 10, vertical: 0),
-                        textStyle: TextStyle(
-                            fontSize: 10, fontWeight: FontWeight.bold)),
-                  ),
-                  new ElevatedButton.icon(
-                    icon: Icon(Icons.save, color: Colors.white, size: 20.0),
-                    label: Text("Yes"),
-                    onPressed: () async {
-                      Navigator.of(context).pop(false);
-                      SharedPreferences prefs =
-                          await SharedPreferences.getInstance();
-                      prefs.setBool("is_edit", false);
-                      prefs.setString("driver_id", "");
-                      prefs.setString("lat_lon", "");
-                      EasyLoading.show();
-                      Navigator.pushReplacement(
-                        context,
-                        MaterialPageRoute(builder: (context) => MapAddress()),
-                      );
-                    },
-                    style: ElevatedButton.styleFrom(
-                        elevation: 0.0,
-                        backgroundColor:
-                            primaryOrange, // âœ… UPDATED: Orange theme
-                        padding:
-                            EdgeInsets.symmetric(horizontal: 10, vertical: 0),
-                        textStyle: TextStyle(
-                            fontSize: 10, fontWeight: FontWeight.bold)),
-                  ),
-                ],
-              ),
-            );
-          } else {
-            _showAlert(globalScaffoldKey.currentContext!, 0,
-                "Anda tidak punya akses", "error");
-          }
         } else {
-          final ctx = globalScaffoldKey.currentContext!;
-          if (ctx != null) {
-            await showDialog(
-              context: ctx,
-              builder: (context) => new AlertDialog(
-                shape: RoundedRectangleBorder(
-                    borderRadius: BorderRadius.circular(15)),
-                title: new Text('Information'),
-                content: new Text("Acces Menu For Operasional"),
-                actions: <Widget>[
-                  new TextButton(
-                    onPressed: () async {
-                      Navigator.of(context).pop(true);
-                    },
-                    child: new Text('Ok'),
-                  ),
-                ],
-              ),
-            );
-          }
+          _showAlert(globalScaffoldKey.currentContext!, 0,
+              "Anda tidak punya akses", "error");
+        }
+      } else {
+        final ctx = globalScaffoldKey.currentContext!;
+        if (ctx != null) {
+          await showDialog(
+            context: ctx,
+            builder: (context) => new AlertDialog(
+              shape: RoundedRectangleBorder(
+                  borderRadius: BorderRadius.circular(15)),
+              title: new Text('Information'),
+              content: new Text("Acces Menu For Operasional"),
+              actions: <Widget>[
+                new TextButton(
+                  onPressed: () async {
+                    Navigator.of(context).pop(true);
+                  },
+                  child: new Text('Ok'),
+                ),
+              ],
+            ),
+          );
         }
       }
     } else if (anpService.idKey == 3) {
@@ -6595,6 +6596,12 @@ class _ViewDashboardState extends State<ViewDashboard>
         _showAlert(globalScaffoldKey.currentContext!, 0,
             "Hanya Admin yang bisa membuka menu ini", "error");
       }
+    } else if (anpService.idKey == 44 &&
+        anpService.title?.trim().toUpperCase() == 'PAYMENT') {
+      Navigator.push(
+        context,
+        MaterialPageRoute(builder: (context) => const PaymentPage()),
+      );
     } else if (anpService.idKey == 43 ||
         (anpService.title != null &&
             anpService.title!.trim().toUpperCase() == "HSE")) {

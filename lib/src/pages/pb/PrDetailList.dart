@@ -30,6 +30,7 @@ class _PrLine {
   final String truckType;
   final String genuine;
   final String stock;
+  final bool deletable;
 
   const _PrLine({
     required this.item,
@@ -45,6 +46,7 @@ class _PrLine {
     required this.line,
     required this.qty,
     required this.status,
+    required this.deletable,
   });
 
   factory _PrLine.fromJson(_PrRow row) => _PrLine(
@@ -61,6 +63,7 @@ class _PrLine {
         line: row['line'] as String? ?? '',
         qty: row['qty'] as String? ?? '',
         status: row['status'] as String? ?? '',
+        deletable: row['deletable'] == '1',
       );
 
   _PrLine withQty(String quantity) => _PrLine(
@@ -77,6 +80,7 @@ class _PrLine {
         line: line,
         qty: quantity,
         status: status,
+        deletable: deletable,
       );
 }
 
@@ -88,54 +92,10 @@ AppBar _prListBar(String title) => AppBar(
       foregroundColor: Colors.white,
     );
 
-Future<void> _openPrWeb(BuildContext context, _PrRow header) async {
-  final type = header['type'] as String? ?? '';
-  final page = switch (type) {
-    'MATERIAL' => 'permintaan-detailmt_new.jsp',
-    'BK' ||
-    'CAPEX' ||
-    'OPEX' ||
-    'INVENTORY HR&GA' ||
-    'INVESTASI' =>
-      'permintaan-detailbk_new.jsp',
-    _ => 'permintaan-detail_new.jsp',
-  };
-  final uri =
-      Uri.parse(GlobalData.baseUrlOri).resolve('inventory/$page').replace(
-    queryParameters: {
-      'number': header['pbnbr'] as String,
-      'date': header['date'] as String,
-      'warehouse': header['warehouse'] as String,
-      'typeee': type,
-      'showClose': '1',
-      'showLeft': '0',
-    },
-  );
-  try {
-    if (await launchUrl(uri, mode: LaunchMode.externalApplication)) return;
-  } catch (_) {
-    // Report a browser launch failure through the same UI.
-  }
-  if (context.mounted) {
-    ScaffoldMessenger.of(context).showSnackBar(
-      const SnackBar(content: Text('Halaman web PR tidak bisa dibuka.')),
-    );
-  }
-}
-
-Widget _prTransactionActions(
-  BuildContext context,
-  _PrRow header,
-  VoidCallback openItems,
-) =>
-    Wrap(
-      spacing: 8,
-      children: [
-        _prButton('Transaction Detail', () => _openPrWeb(context, header),
-            icon: Icons.open_in_new),
-        _prButton('Detail Barang', openItems,
-            icon: Icons.list_alt, color: _prAccent),
-      ],
+Widget _prTransactionAction(VoidCallback onPressed) => Align(
+      alignment: Alignment.centerLeft,
+      child: _prButton('Transaction Detail', onPressed,
+          icon: Icons.receipt_long_outlined),
     );
 
 class _PrSearch extends StatefulWidget {
@@ -185,11 +145,13 @@ class _PrResult<T> extends StatelessWidget {
   final Future<T> future;
   final VoidCallback retry;
   final Widget Function(T) builder;
+  final String Function(Object?) errorMessage;
 
   const _PrResult({
     required this.future,
     required this.retry,
     required this.builder,
+    this.errorMessage = _prDetailError,
   });
 
   @override
@@ -207,7 +169,7 @@ class _PrResult<T> extends StatelessWidget {
                 child: Column(
                   mainAxisSize: MainAxisSize.min,
                   children: [
-                    Text(_prDetailError(snapshot.error),
+                    Text(errorMessage(snapshot.error),
                         textAlign: TextAlign.center),
                     _prButton('Coba lagi', retry),
                   ],
@@ -233,13 +195,26 @@ class _PrRequestsPageState extends State<_PrRequestsPage> {
   late Future<List<_PrRow>> _results = _load('');
   String _query = '';
 
-  Future<List<_PrRow>> _load(String query) async => _prRows(
-      await widget.request('list-pr', {'search': query.trim()}), 'requests');
+  Future<List<_PrRow>> _load(String query) async {
+    final result = await widget.request('list-pr', {'search': query.trim()});
+    return _prRows(result, 'requests')
+        .where(
+            (row) => (row['status'] as String?)?.trim().toUpperCase() == 'OPEN')
+        .toList();
+  }
 
   void _search(String query) => setState(() {
         _query = query;
         _results = _load(query);
       });
+
+  Future<void> _openSavedPr(String number) async {
+    await _openPrModal<void>(
+      context,
+      _PrItemsPage(request: widget.request, number: number),
+    );
+    if (mounted) _search(_query);
+  }
 
   @override
   Widget build(BuildContext context) => Scaffold(
@@ -254,7 +229,7 @@ class _PrRequestsPageState extends State<_PrRequestsPage> {
                   future: _results,
                   retry: () => _search(_query),
                   builder: (rows) => rows.isEmpty
-                      ? _prEmpty('PR tidak ditemukan.')
+                      ? _prEmpty('Tidak ada PR berstatus OPEN.')
                       : ListView.builder(
                           padding: const EdgeInsets.symmetric(horizontal: 12),
                           itemCount: rows.length,
@@ -269,18 +244,8 @@ class _PrRequestsPageState extends State<_PrRequestsPage> {
                                 _prValue('Gudang', row['warehouse']),
                                 _prValue('Tipe PO', row['type']),
                                 _prValue('Catatan', row['notes']),
-                                _prTransactionActions(
-                                  context,
-                                  row,
-                                  () async {
-                                    await _openPrModal<void>(
-                                      context,
-                                      _PrItemsPage(
-                                          request: widget.request,
-                                          number: number),
-                                    );
-                                    if (mounted) _search(_query);
-                                  },
+                                _prTransactionAction(
+                                  () => _openSavedPr(number),
                                 ),
                               ],
                             );
@@ -296,19 +261,11 @@ class _PrRequestsPageState extends State<_PrRequestsPage> {
 
 class _PrItemsPage extends StatefulWidget {
   final _PrRequest request;
-  final String? number;
-  final String? company;
-  final String? warehouse;
-  final List<_PrLine> draft;
-  final ValueChanged<List<_PrLine>>? onDraftChanged;
+  final String number;
 
   const _PrItemsPage({
     required this.request,
-    this.number,
-    this.company,
-    this.warehouse,
-    this.draft = const [],
-    this.onDraftChanged,
+    required this.number,
   });
 
   @override
@@ -316,13 +273,28 @@ class _PrItemsPage extends StatefulWidget {
 }
 
 class _PrItemsPageState extends State<_PrItemsPage> {
-  bool get _draft => widget.number == null;
-  late List<_PrLine> _lines = List.of(widget.draft);
   late Future<_PrRow> _details = _load();
   bool _saving = false;
+  final _transactionScroll = ScrollController();
+  _PrLine? _editingLine;
+  int _formVersion = 0;
+
+  @override
+  void dispose() {
+    _transactionScroll.dispose();
+    super.dispose();
+  }
+
+  void _showTransactionForm([_PrLine? line]) {
+    setState(() {
+      _editingLine = line;
+      _formVersion++;
+    });
+    if (_transactionScroll.hasClients) _transactionScroll.jumpTo(0);
+  }
 
   Future<_PrRow> _load() =>
-      widget.request('pr-detail', {'pbnbr': widget.number!});
+      widget.request('pr-detail', {'pbnbr': widget.number});
 
   void _refresh() {
     final details = _load();
@@ -335,40 +307,59 @@ class _PrItemsPageState extends State<_PrItemsPage> {
         context,
         _PrCatalogPage(
           request: widget.request,
-          fields: _draft
-              ? {'company': widget.company!, 'warehouse': widget.warehouse!}
-              : {'pbnbr': widget.number!},
+          fields: {'pbnbr': widget.number},
         ),
       );
 
-  Future<void> _edit({int? draftIndex, _PrLine? existing}) async {
-    final item = await showDialog<_PrLine>(
+  Future<void> _save(_PrLine item, _PrLine? existing) => _mutateDetail(
+        'save-pr-detail',
+        {
+          'item': item.item,
+          'qty': item.qty,
+          if (existing != null) ...{
+            'line': existing.line,
+            'original_item': existing.item,
+          },
+        },
+        resetForm: true,
+      );
+
+  Future<void> _delete(_PrLine line) async {
+    final confirmed = await showDialog<bool>(
       context: context,
-      builder: (_) => _PrLineDialog(initial: existing, chooseItem: _chooseItem),
+      builder: (dialogContext) => AlertDialog(
+        backgroundColor: _prCard,
+        title: const Text('Hapus detail PR?'),
+        content: Text(
+            '${line.item} · ${line.name}\nDetail baris ${line.line} akan dihapus permanen.'),
+        actions: [
+          _prButton('Batal', () => Navigator.pop(dialogContext, false),
+              color: _prAccent),
+          _prButton('Hapus Permanen', () => Navigator.pop(dialogContext, true),
+              icon: Icons.delete_outline,
+              color: Theme.of(dialogContext).colorScheme.error),
+        ],
+      ),
     );
-    if (!mounted || item == null) return;
-    if (_draft) {
-      setState(() {
-        if (draftIndex == null) {
-          _lines.add(item);
-        } else {
-          _lines[draftIndex] = item;
-        }
-        widget.onDraftChanged!(List.of(_lines));
-      });
-      return;
-    }
+    if (!mounted || confirmed != true) return;
+    await _mutateDetail(
+      'delete-pr-detail',
+      {'line': line.line, 'item': line.item},
+      resetForm:
+          _editingLine?.line == line.line && _editingLine?.item == line.item,
+    );
+  }
+
+  Future<void> _mutateDetail(String method, Map<String, String> fields,
+      {required bool resetForm}) async {
+    if (_saving) return;
     setState(() => _saving = true);
     try {
-      await widget.request('save-pr-detail', {
-        'pbnbr': widget.number!,
-        'item': item.item,
-        'qty': item.qty,
-        if (existing != null) ...{
-          'line': existing.line,
-          'original_item': existing.item,
-        },
+      await widget.request(method, {
+        'pbnbr': widget.number,
+        ...fields,
       });
+      if (mounted && resetForm) _showTransactionForm();
     } catch (error) {
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
@@ -386,127 +377,102 @@ class _PrItemsPageState extends State<_PrItemsPage> {
     }
   }
 
-  Widget _body(List<_PrLine> lines,
-          {required Widget header, required bool editable}) =>
-      Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          Padding(
-            padding: const EdgeInsets.fromLTRB(12, 12, 12, 0),
-            child: header,
+  Widget _itemCard(_PrLine line, bool editable) {
+    final canEdit =
+        editable && !_saving && line.status.toUpperCase() != 'CANCEL';
+    return _PrCard(
+      title: line.item,
+      status: line.status,
+      children: [
+        _prValue('Barang', line.name),
+        if (line.line.isNotEmpty) _prValue('Baris', line.line),
+        _prValue('Qty', '${line.qty} ${line.unit}'.trim()),
+        if (line.brand.isNotEmpty) _prValue('Merek', line.brand),
+        if (canEdit)
+          Wrap(
+            spacing: 8,
+            children: [
+              _prButton('Edit', () => _showTransactionForm(line),
+                  icon: Icons.edit_outlined),
+              if (line.deletable)
+                _prButton('Delete', () => _delete(line),
+                    icon: Icons.delete_outline,
+                    color: Theme.of(context).colorScheme.error),
+            ],
           ),
-          if (editable)
-            Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 12),
-              child: _prButton('Add Item', _saving ? null : () => _edit(),
-                  icon: Icons.add),
-            ),
-          if (_saving) const LinearProgressIndicator(color: _prPrimary),
-          Expanded(
-            child: lines.isEmpty
-                ? _prEmpty('Belum ada detail barang.')
-                : ListView.builder(
-                    padding: const EdgeInsets.all(12),
-                    itemCount: lines.length,
-                    itemBuilder: (context, i) {
-                      final line = lines[i];
-                      final canEdit = editable &&
-                          !_saving &&
-                          (_draft || line.status.toUpperCase() != 'CANCEL');
-                      return _PrCard(
-                        title: line.item,
-                        status: line.status,
-                        children: [
-                          _prValue('Barang', line.name),
-                          if (line.line.isNotEmpty)
-                            _prValue('Baris', line.line),
-                          _prValue('Qty', '${line.qty} ${line.unit}'.trim()),
-                          if (line.brand.isNotEmpty)
-                            _prValue('Merek', line.brand),
-                          if (canEdit || _draft)
-                            Wrap(
-                              spacing: 8,
-                              children: [
-                                if (canEdit)
-                                  _prButton(
-                                      'Edit',
-                                      () =>
-                                          _edit(draftIndex: i, existing: line),
-                                      icon: Icons.edit_outlined),
-                                if (_draft)
-                                  _prButton(
-                                      'Hapus dari draft',
-                                      () => setState(() {
-                                            _lines.removeAt(i);
-                                            widget.onDraftChanged!(
-                                                List.of(_lines));
-                                          }),
-                                      color: _prAccent,
-                                      icon: Icons.delete_outline),
-                              ],
-                            ),
-                        ],
-                      );
-                    },
-                  ),
+      ],
+    );
+  }
+
+  Widget _transactionBody(List<_PrLine> lines, Widget header, bool editable) {
+    final editingLine = _editingLine;
+    return ListView(
+      controller: _transactionScroll,
+      padding: const EdgeInsets.all(12),
+      children: [
+        header,
+        if (editable)
+          _PrCard(
+            title: editingLine == null ? 'Add Item' : 'Edit Detail',
+            form: true,
+            icon: editingLine == null ? Icons.add : Icons.edit_outlined,
+            children: [
+              _PrLineForm(
+                key: ValueKey(_formVersion),
+                initial: editingLine,
+                chooseItem: _chooseItem,
+                saving: _saving,
+                onSave: (item) => _save(item, editingLine),
+                onCancel: _showTransactionForm,
+              ),
+            ],
+          )
+        else
+          const Padding(
+            padding: EdgeInsets.all(12),
+            child: Text('Detail PR hanya bisa dilihat.'),
           ),
-        ],
-      );
+        if (_saving) const LinearProgressIndicator(color: _prPrimary),
+        const Padding(
+          padding: EdgeInsets.fromLTRB(4, 6, 4, 10),
+          child: Text('Detail Barang',
+              style: TextStyle(fontWeight: FontWeight.w700, color: _prDark)),
+        ),
+        if (lines.isEmpty) _prEmpty('Belum ada detail barang.'),
+        for (final line in lines) _itemCard(line, editable),
+      ],
+    );
+  }
 
   @override
   Widget build(BuildContext context) {
-    final hasWarehouse = widget.company != null && widget.warehouse != null;
     return PopScope(
       canPop: !_saving,
       child: Scaffold(
-        appBar: _prListBar(_draft ? 'Detail List' : 'Detail Barang'),
+        appBar: _prListBar('Transaction Detail'),
         backgroundColor: _prBackground,
         body: SafeArea(
-          child: _draft
-              ? _body(
-                  _lines,
-                  header: _PrCard(
-                    title: 'Draft PR',
-                    children: [
-                      if (hasWarehouse)
-                        _prValue('Gudang', widget.warehouse)
-                      else
-                        const Text(
-                            'Pilih perusahaan dan gudang pada form PR terlebih dahulu.'),
-                    ],
-                  ),
-                  editable: hasWarehouse,
-                )
-              : _PrResult(
-                  future: _details,
-                  retry: _refresh,
-                  builder: (result) {
-                    final header = result['header'] as _PrRow;
-                    return _body(
-                      _prRows(result, 'items').map(_PrLine.fromJson).toList(),
-                      header: _PrCard(
-                        title: header['pbnbr'] as String,
-                        status: header['status'] as String,
-                        children: [
-                          _prValue('Tanggal PR', header['date']),
-                          _prValue('Gudang', header['warehouse']),
-                          _prValue('Tipe PO', header['type']),
-                          Align(
-                            alignment: Alignment.centerLeft,
-                            child: _prButton(
-                                'Buka di Web',
-                                _saving
-                                    ? null
-                                    : () => _openPrWeb(context, header),
-                                icon: Icons.open_in_new,
-                                color: _prAccent),
-                          ),
-                        ],
-                      ),
-                      editable: result['editable'] == true,
-                    );
-                  },
-                ),
+          child: _PrResult(
+            future: _details,
+            retry: _refresh,
+            builder: (result) {
+              final header = result['header'] as _PrRow;
+              final lines =
+                  _prRows(result, 'items').map(_PrLine.fromJson).toList();
+              final editable = result['editable'] == true;
+              final summary = _PrCard(
+                title: header['pbnbr'] as String,
+                status: header['status'] as String,
+                children: [
+                  _prValue('Tanggal PR', header['date']),
+                  _prValue('Gudang', header['warehouse']),
+                  _prValue('Tipe PO', header['type']),
+                  _prValue('Catatan', header['notes']),
+                ],
+              );
+              return _transactionBody(lines, summary, editable);
+            },
+          ),
         ),
       ),
     );
@@ -597,21 +563,35 @@ class _PrCatalogPageState extends State<_PrCatalogPage> {
       );
 }
 
-class _PrLineDialog extends StatefulWidget {
+class _PrLineForm extends StatefulWidget {
   final _PrLine? initial;
   final Future<_PrLine?> Function() chooseItem;
+  final ValueChanged<_PrLine> onSave;
+  final VoidCallback onCancel;
+  final bool saving;
 
-  const _PrLineDialog({this.initial, required this.chooseItem});
+  const _PrLineForm({
+    super.key,
+    this.initial,
+    required this.chooseItem,
+    required this.onSave,
+    required this.onCancel,
+    this.saving = false,
+  });
 
   @override
-  State<_PrLineDialog> createState() => _PrLineDialogState();
+  State<_PrLineForm> createState() => _PrLineFormState();
 }
 
-class _PrLineDialogState extends State<_PrLineDialog> {
+class _PrLineFormState extends State<_PrLineForm>
+    with AutomaticKeepAliveClientMixin<_PrLineForm> {
   final _form = GlobalKey<FormState>();
   late _PrLine? _item = widget.initial;
   late final _qty = TextEditingController(text: widget.initial?.qty ?? '');
   bool _itemRequired = false;
+
+  @override
+  bool get wantKeepAlive => true;
 
   @override
   void dispose() {
@@ -625,67 +605,72 @@ class _PrLineDialogState extends State<_PrLineDialog> {
     final valid = _form.currentState!.validate();
     setState(() => _itemRequired = _item == null);
     if (valid && _item != null) {
-      Navigator.pop(context, _item!.withQty(_quantity));
+      widget.onSave(_item!.withQty(_quantity));
     }
   }
 
   @override
-  Widget build(BuildContext context) => AlertDialog(
-        backgroundColor: _prCard,
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
-        scrollable: true,
-        title: Text(widget.initial == null ? 'Add Item' : 'Edit Detail',
-            style:
-                const TextStyle(color: _prDark, fontWeight: FontWeight.w700)),
-        content: Form(
-          key: _form,
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            crossAxisAlignment: CrossAxisAlignment.stretch,
+  Widget build(BuildContext context) {
+    super.build(context);
+    return Form(
+      key: _form,
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          _prButton(
+            'Select Part',
+            widget.saving
+                ? null
+                : () async {
+                    FocusScope.of(context).unfocus();
+                    final item = await widget.chooseItem();
+                    if (mounted && item != null) {
+                      setState(() {
+                        _item = item;
+                        _itemRequired = false;
+                      });
+                    }
+                  },
+            icon: Icons.search,
+          ),
+          const SizedBox(height: 8),
+          if (_itemRequired) const Text('Pilih part terlebih dahulu.'),
+          if (_item case final item?) ...[
+            _prValue('Item ID', item.item),
+            _prValue('Part Name', item.name),
+            _prValue('Merek', item.brand),
+            _prValue('Tipe', item.type),
+            _prValue('Aksesori', item.access),
+            _prValue('Satuan', item.unit),
+            const SizedBox(height: 12),
+          ],
+          TextFormField(
+            controller: _qty,
+            enabled: !widget.saving,
+            keyboardType: const TextInputType.numberWithOptions(decimal: true),
+            cursorColor: _prPrimary,
+            decoration:
+                _prInput('Qty', suffix: _item?.unit, requiredField: true),
+            validator: (_) =>
+                RegExp(r'^\d{1,12}(\.\d{1,3})?$').hasMatch(_quantity) &&
+                        double.parse(_quantity) > 0
+                    ? null
+                    : 'Isi qty positif, maksimal 3 desimal.',
+          ),
+          const SizedBox(height: 8),
+          Wrap(
+            alignment: WrapAlignment.end,
+            spacing: 8,
             children: [
-              _prButton(
-                'Select Part',
-                () async {
-                  final item = await widget.chooseItem();
-                  if (mounted && item != null) {
-                    setState(() {
-                      _item = item;
-                      _itemRequired = false;
-                    });
-                  }
-                },
-                icon: Icons.search,
-              ),
-              const SizedBox(height: 8),
-              if (_itemRequired) const Text('Pilih part terlebih dahulu.'),
-              if (_item case final item?) ...[
-                _prValue('Item ID', item.item),
-                _prValue('Part Name', item.name),
-                _prValue('Merek', item.brand),
-                _prValue('Tipe', item.type),
-                _prValue('Aksesori', item.access),
-                _prValue('Satuan', item.unit),
-                const SizedBox(height: 12),
-              ],
-              TextFormField(
-                controller: _qty,
-                keyboardType:
-                    const TextInputType.numberWithOptions(decimal: true),
-                cursorColor: _prPrimary,
-                decoration:
-                    _prInput('Qty', suffix: _item?.unit, requiredField: true),
-                validator: (_) =>
-                    RegExp(r'^\d{1,12}(\.\d{1,3})?$').hasMatch(_quantity) &&
-                            double.parse(_quantity) > 0
-                        ? null
-                        : 'Isi qty positif, maksimal 3 desimal.',
-              ),
+              _prButton('Batal', widget.saving ? null : widget.onCancel,
+                  color: _prAccent),
+              _prButton('Simpan', widget.saving ? null : _save,
+                  icon: Icons.save_outlined),
             ],
           ),
-        ),
-        actions: [
-          _prButton('Batal', () => Navigator.pop(context), color: _prAccent),
-          _prButton('Simpan', _save, icon: Icons.save_outlined),
         ],
-      );
+      ),
+    );
+  }
 }

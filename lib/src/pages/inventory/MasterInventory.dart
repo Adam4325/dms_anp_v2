@@ -2,6 +2,7 @@ import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
 import 'package:dms_anp/src/Helper/Provider.dart';
+import 'package:dms_anp/src/Helper/scanner_helper.dart';
 import 'package:dms_anp/src/flusbar.dart';
 import 'package:dms_anp/src/pages/sub_menu_inventory.dart';
 import 'package:flutter/material.dart';
@@ -22,6 +23,8 @@ class MasterInventoryState extends State<MasterInventory> {
   String filePathImage = "";
   File? _image;
   List listMasterInv = [];
+  bool _searching = false;
+  int _searchRequest = 0;
   final String BASE_URL = GlobalData.baseUrl;
   _goBack(BuildContext context) async {
     Navigator.pushReplacement(
@@ -45,7 +48,7 @@ class MasterInventoryState extends State<MasterInventory> {
         actions: <Widget>[
           new ElevatedButton.icon(
             icon: Icon(
-              Icons.camera_alt_outlined,
+              Icons.close,
               color: Colors.white,
               size: 20.0,
             ),
@@ -103,38 +106,42 @@ class MasterInventoryState extends State<MasterInventory> {
     }
   }
 
-  Future GetListMasterInv(String search) async {
-    try {
-      EasyLoading.show();
-      Uri myUri = Uri.parse(
-          "${GlobalData.baseUrl}api/inventory/list_master_inventory.jsp?method=list-inventory-master-v1&search=${search}");
-      print(myUri.toString());
-      var response =
-          await http.get(myUri, headers: {"Accept": "application/json"});
+  Future<void> _scanInventoryCode() async {
+    FocusScope.of(context).unfocus();
+    final code = (await openQrScanner(context))?.trim();
+    if (!mounted || code == null || code.isEmpty) return;
+    txtSearch.text = code;
+    await GetListMasterInv(code, scanned: true);
+  }
 
-      if (response.statusCode == 200) {
-        setState(() {
-          listMasterInv = json.decode(response.body);
-        });
-        //print(listLocidCHK);
-        if (listMasterInv.length == 0 && listMasterInv == []) {
-          alert(globalScaffoldKey.currentContext!, 0, "data tidak di temukan",
-              "error");
-        } else {
-          listMasterInv = (jsonDecode(response.body) as List)
-              .map((dynamic e) => e as Map<String, dynamic>)
-              .toList();
-        }
-      } else {
-        alert(globalScaffoldKey.currentContext!, 0,
-            "Gagal Load data Type List Master item", "error");
+  Future<void> GetListMasterInv(String search, {bool scanned = false}) async {
+    final request = ++_searchRequest;
+    setState(() => _searching = true);
+    try {
+      final myUri = Uri.parse(
+        '${GlobalData.baseUrl}api/inventory/list_master_inventory.jsp',
+      ).replace(queryParameters: {
+        'method': 'list-inventory-master-v1',
+        'search': search.trim(),
+        if (scanned) 'is_barcode': '1',
+      });
+      final response =
+          await http.get(myUri, headers: {"Accept": "application/json"});
+      if (!mounted || request != _searchRequest) return;
+      if (response.statusCode != 200) {
+        throw StateError('Inventory search returned HTTP ${response.statusCode}');
       }
-      if (EasyLoading.isShow) {
-        EasyLoading.dismiss();
+      final items =
+          (jsonDecode(response.body) as List).cast<Map<String, dynamic>>();
+      setState(() => listMasterInv = items);
+    } catch (_) {
+      if (mounted && request == _searchRequest) {
+        setState(() => listMasterInv = []);
+        alert(context, 0, 'Gagal memuat data Master Inventory.', 'error');
       }
-    } catch ($e) {
-      if (EasyLoading.isShow) {
-        EasyLoading.dismiss();
+    } finally {
+      if (mounted && request == _searchRequest) {
+        setState(() => _searching = false);
       }
     }
   }
@@ -177,7 +184,8 @@ class MasterInventoryState extends State<MasterInventory> {
                           controller: txtSearch,
                           cursorColor: const Color(0xFFFF8C69),
                           style: const TextStyle(fontSize: 14.0, color: Colors.black87),
-                          maxLines: null,
+                          textInputAction: TextInputAction.search,
+                          onSubmitted: GetListMasterInv,
                           decoration: InputDecoration(
                             contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
                             hintText: 'Cari inventory...',
@@ -193,14 +201,15 @@ class MasterInventoryState extends State<MasterInventory> {
                       ),
                       SizedBox(width: 8),
                       IconButton(
-                        icon: Icon(Icons.search),
-                        onPressed: () async {
-                          if (txtSearch.text != "" && txtSearch.text != "") {
-                            await GetListMasterInv(txtSearch.text);
-                          } else {
-                            await GetListMasterInv("");
-                          }
-                        },
+                        tooltip: 'Cari inventory',
+                        icon: const Icon(Icons.search),
+                        onPressed: () => GetListMasterInv(txtSearch.text),
+                      ),
+                      IconButton(
+                        tooltip: 'Scan QR / barcode',
+                        icon: const Icon(Icons.qr_code_scanner_rounded,
+                            color: Color(0xFFFF8C69)),
+                        onPressed: _scanInventoryCode,
                       ),
                     ],
                   )
@@ -208,12 +217,17 @@ class MasterInventoryState extends State<MasterInventory> {
               ),
               SizedBox(height: 16),
               Expanded(
-                child: ListView.builder(
-                    padding: const EdgeInsets.all(5.0),
-                    itemCount: listMasterInv == null ? 0 : listMasterInv.length,
-                    itemBuilder: (context, index) {
-                      return buildListInv(context, listMasterInv[index], index);
-                    }),
+                child: _searching
+                    ? const Center(
+                        child: CircularProgressIndicator(color: Color(0xFFFF8C69)))
+                    : listMasterInv.isEmpty
+                        ? const Center(child: Text('Item inventory tidak ditemukan.'))
+                        : ListView.builder(
+                            padding: const EdgeInsets.all(5.0),
+                            itemCount: listMasterInv.length,
+                            itemBuilder: (context, index) =>
+                                buildListInv(context, listMasterInv[index], index),
+                          ),
               ),
             ],
           ),
@@ -481,6 +495,12 @@ class MasterInventoryState extends State<MasterInventory> {
     resetTeks();
     GetListMasterInv("");
     super.initState();
+  }
+
+  @override
+  void dispose() {
+    txtSearch.dispose();
+    super.dispose();
   }
 }
 

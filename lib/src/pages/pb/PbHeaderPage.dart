@@ -31,6 +31,7 @@ class PbHeaderPage extends StatefulWidget {
 class _PbHeaderPageState extends State<PbHeaderPage> {
   GlobalKey globalScaffoldKey = GlobalKey<ScaffoldState>();
   List pbList = []; //
+  final _listRequests = <String, int>{};
   bool isLoading = true;
   String searchQuery = '';
   List pbApprovedListGte5jt = [];
@@ -69,8 +70,12 @@ class _PbHeaderPageState extends State<PbHeaderPage> {
   }
 
   Future<void> fetchPbData(String search) async {
+    const key = 'fetchPbData';
+    final request = (_listRequests[key] ?? 0) + 1;
+    _listRequests[key] = request;
     //OUTSTANDING
     SharedPreferences prefs = await SharedPreferences.getInstance();
+    if (!mounted || _listRequests[key] != request) return;
     var username = prefs.getString('name');
     setState(() {
       isLoading = true;
@@ -85,11 +90,12 @@ class _PbHeaderPageState extends State<PbHeaderPage> {
     if (hasAksesPB) {
       try {
         var baseUrl = GlobalData.baseUrl +
-            'api/pb/pb_header.jsp?method=list-pb-header&search=$search';
+            'api/pb/pb_header.jsp?method=list-pb-header&search=${Uri.encodeQueryComponent(search.trim())}';
         print("pb_header");
         print(baseUrl);
         var url = Uri.parse(baseUrl);
         var res = await http.get(url);
+        if (!mounted || _listRequests[key] != request) return;
 
         if (res.statusCode == 200) {
           setState(() {
@@ -100,6 +106,7 @@ class _PbHeaderPageState extends State<PbHeaderPage> {
           throw Exception("Failed to load data");
         }
       } catch (e) {
+        if (!mounted || _listRequests[key] != request) return;
         setState(() {
           isLoading = false;
         });
@@ -108,7 +115,11 @@ class _PbHeaderPageState extends State<PbHeaderPage> {
   }
 
   Future<void> fetchOutstandingPrData(String search) async {
+    const key = 'fetchOutstandingPrData';
+    final request = (_listRequests[key] ?? 0) + 1;
+    _listRequests[key] = request;
     SharedPreferences prefs = await SharedPreferences.getInstance();
+    if (!mounted || _listRequests[key] != request) return;
     var username = prefs.getString('name');
     final hasAksesPB = globals.akses_pages != null &&
         globals.akses_pages.where((x) => x == "IR" || username == "ADMIN").isNotEmpty;
@@ -125,6 +136,7 @@ class _PbHeaderPageState extends State<PbHeaderPage> {
         });
         print(url);
         final res = await http.get(url);
+        if (!mounted || _listRequests[key] != request) return;
         if (res.statusCode == 200) {
           final body = json.decode(res.body);
           if (body is Map &&
@@ -144,6 +156,7 @@ class _PbHeaderPageState extends State<PbHeaderPage> {
           }
         }
       } catch (e) {
+        if (!mounted || _listRequests[key] != request) return;
         // Endpoint belum ada, fallback ke list kosong.
       }
     }
@@ -331,7 +344,11 @@ class _PbHeaderPageState extends State<PbHeaderPage> {
   }
 
   Future<void> fetchPbApprovedDataGte5jt(String search) async {
+    const key = 'fetchPbApprovedDataGte5jt';
+    final request = (_listRequests[key] ?? 0) + 1;
+    _listRequests[key] = request;
     SharedPreferences prefs = await SharedPreferences.getInstance();
+    if (!mounted || _listRequests[key] != request) return;
     var username = prefs.getString('name');
     // final hasAksesPB = globals.akses_pages != null &&
     //     globals.akses_pages
@@ -353,11 +370,12 @@ class _PbHeaderPageState extends State<PbHeaderPage> {
       });
       try {
         var baseUrl = GlobalData.baseUrl +
-            'api/pb/list_approved_pb.jsp?method=list-pb&userid=$username' +
-            (search.isNotEmpty ? '&search=$search' : '');
+            'api/pb/list_approved_pb.jsp?method=list-pb&userid=${Uri.encodeQueryComponent(username ?? "")}' +
+            (search.isNotEmpty ? '&search=${Uri.encodeQueryComponent(search.trim())}' : '');
         print(baseUrl);
         var url = Uri.parse(baseUrl);
         var res = await http.get(url);
+        if (!mounted || _listRequests[key] != request) return;
         if (res.statusCode == 200) {
           var body = json.decode(res.body);
           if (body is Map &&
@@ -376,6 +394,7 @@ class _PbHeaderPageState extends State<PbHeaderPage> {
           throw Exception("Failed to load approved data");
         }
       } catch (e) {
+        if (!mounted || _listRequests[key] != request) return;
         setState(() {
           isLoadingApprovedGte5jt = false;
         });
@@ -390,18 +409,10 @@ class _PbHeaderPageState extends State<PbHeaderPage> {
 
   Widget buildSearchFieldApproved() {
     return _buildSearchFieldBox(
-      hintText: "Cari Vendor / PR Approved",
+      hintText: "Cari Divisi / Nomor PR",
       onChanged: (val) {
         searchApprovedQueryGte5jt = val;
-        () async {
-          if (!EasyLoading.isShow) {
-            EasyLoading.show();
-          }
-          await fetchPbApprovedDataGte5jt(searchApprovedQueryGte5jt);
-          if (EasyLoading.isShow) {
-            EasyLoading.dismiss();
-          }
-        }();
+        fetchPbApprovedDataGte5jt(searchApprovedQueryGte5jt);
       },
     );
   }
@@ -621,7 +632,7 @@ class _PbHeaderPageState extends State<PbHeaderPage> {
                                                       try {
                                                         final uri = Uri.parse(
                                                             GlobalData.baseUrl +
-                                                                'api/pb/approved_pb.jsp?method=approve-pb&pbnbr=$pbnbr&userid=$username');
+                                                                'api/pb/approved_pb.jsp?method=approve-pb&pbnbr=$pbnbr&userid=${Uri.encodeQueryComponent(username ?? "")}');
                                                         final res = await http
                                                             .get(uri)
                                                             .timeout(const Duration(

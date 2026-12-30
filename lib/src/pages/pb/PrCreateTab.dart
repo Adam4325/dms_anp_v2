@@ -6,10 +6,43 @@ import 'package:flutter/material.dart';
 import 'package:http/http.dart' as http;
 import 'package:intl/intl.dart';
 import 'package:shared_preferences/shared_preferences.dart';
-import 'package:url_launcher/url_launcher.dart';
 
+part '../po/PoCreateTab.dart';
+part '../po/PoCreateDetail.dart';
 part 'PrDetailList.dart';
 part 'PrStyle.dart';
+
+Future<Map<String, dynamic>> _purchaseRequest(
+  http.Client client,
+  String endpoint,
+  String document,
+  String method,
+  Map<String, String> fields,
+) async {
+  final prefs = await SharedPreferences.getInstance();
+  final password = prefs.getString('password') ?? '';
+  final response = await client.post(
+    Uri.parse('${GlobalData.baseUrl}api/$endpoint'),
+    headers: {'Accept': 'application/json'},
+    body: {
+      'method': method,
+      'username': prefs.getString('username') ?? '',
+      if (password.isNotEmpty) 'password': password,
+      if (password.isEmpty) 'imeiid': prefs.getString('androidID') ?? '',
+      ...fields,
+    },
+  ).timeout(const Duration(seconds: 25));
+  if (response.statusCode != 200) {
+    throw _PrError(
+        'Server $document mengembalikan HTTP ${response.statusCode}.');
+  }
+  final result = jsonDecode(response.body) as Map<String, dynamic>;
+  if (result['status_code'] != 200) {
+    throw _PrError(
+        result['message']?.toString() ?? 'Permintaan $document gagal.');
+  }
+  return result['data'] as Map<String, dynamic>;
+}
 
 class PrCreateTab extends StatefulWidget {
   const PrCreateTab({super.key});
@@ -26,7 +59,6 @@ class _PrCreateTabState extends State<PrCreateTab>
   final _notes2 = TextEditingController();
   final _client = http.Client();
   final _dateFormat = DateFormat('yyyy-MM-dd');
-  List<_PrLine> _draftLines = [];
 
   Map<String, dynamic> _options = {};
   String? _company;
@@ -60,27 +92,7 @@ class _PrCreateTabState extends State<PrCreateTab>
 
   Future<Map<String, dynamic>> _request(
       String method, Map<String, String> fields) async {
-    final prefs = await SharedPreferences.getInstance();
-    final password = prefs.getString('password') ?? '';
-    final response = await _client.post(
-      Uri.parse('${GlobalData.baseUrl}api/pb/create_pr.jsp'),
-      headers: {'Accept': 'application/json'},
-      body: {
-        'method': method,
-        'username': prefs.getString('username') ?? '',
-        if (password.isNotEmpty) 'password': password,
-        if (password.isEmpty) 'imeiid': prefs.getString('androidID') ?? '',
-        ...fields,
-      },
-    ).timeout(const Duration(seconds: 25));
-    if (response.statusCode != 200) {
-      throw _PrError('Server PR mengembalikan HTTP ${response.statusCode}.');
-    }
-    final result = jsonDecode(response.body) as Map<String, dynamic>;
-    if (result['status_code'] != 200) {
-      throw _PrError(result['message']?.toString() ?? 'Permintaan PR gagal.');
-    }
-    return result['data'] as Map<String, dynamic>;
+    return _purchaseRequest(_client, 'pb/create_pr.jsp', 'PR', method, fields);
   }
 
   List<_PrOption> _list(String key, {String? type}) {
@@ -101,7 +113,6 @@ class _PrCreateTabState extends State<PrCreateTab>
       _vehicle = null;
       _notes.clear();
       _notes2.clear();
-      _draftLines = [];
     });
     await _loadOptions();
   }
@@ -190,26 +201,10 @@ class _PrCreateTabState extends State<PrCreateTab>
   String _message(Object error) =>
       error is _PrError ? error.message : 'Tidak dapat terhubung ke server PR.';
 
-  void _openDetailList() {
-    final company = _company;
-    final warehouse = _forcedWarehouse ? fixedWarehouse : _warehouse;
-    _openPrModal<void>(
-      context,
-      _editing
-          ? _PrItemsPage(
-              request: _request,
-              warehouse: warehouse,
-              company: company,
-              draft: _draftLines,
-              onDraftChanged: (lines) {
-                if (mounted) setState(() => _draftLines = lines);
-              },
-            )
-          : _PrRequestsPage(request: _request),
-    );
-  }
+  void _openDetailList() =>
+      _openPrModal<void>(context, _PrRequestsPage(request: _request));
 
-  void _openTransaction(String number) => _openPrModal<void>(
+  void _openSavedPr(String number) => _openPrModal<void>(
         context,
         _PrItemsPage(request: _request, number: number),
       );
@@ -236,11 +231,6 @@ class _PrCreateTabState extends State<PrCreateTab>
         'vehicle': _vehicle?.id ?? '',
         'notes': _notes.text.trim(),
         'notes2': _notes2.text.trim(),
-        if (_draftLines.isNotEmpty)
-          'details': jsonEncode([
-            for (final line in _draftLines)
-              {'item': line.item, 'qty': line.qty},
-          ]),
       });
       if (!mounted) return;
       setState(() {
@@ -304,24 +294,26 @@ class _PrCreateTabState extends State<PrCreateTab>
               _PrCard(
                 title: number,
                 children: [
-                  _prTransactionActions(
-                    context,
-                    {
-                      'pbnbr': number,
-                      'date': _dateFormat.format(_date!),
-                      'warehouse':
-                          _forcedWarehouse ? fixedWarehouse : _warehouse!,
-                      'type': _type!,
-                    },
-                    () => _openTransaction(number),
+                  _prTransactionAction(
+                    () => _openSavedPr(number),
                   ),
                 ],
               ),
             ],
-            _prButton('Add', _add, icon: Icons.add),
-            const SizedBox(height: 8),
-            _prButton('Detail List', _openDetailList,
-                icon: Icons.list_alt, color: _prAccent),
+            _PrCard(
+              title: 'Purchase Request',
+              children: [
+                Wrap(
+                  spacing: 8,
+                  runSpacing: 8,
+                  children: [
+                    _prButton('Add', _add, icon: Icons.add),
+                    _prButton('Detail List', _openDetailList,
+                        icon: Icons.list_alt, color: _prAccent),
+                  ],
+                ),
+              ],
+            ),
           ],
         ),
       );
@@ -367,6 +359,8 @@ class _PrCreateTabState extends State<PrCreateTab>
                       form: true,
                       icon: Icons.receipt_long_outlined,
                       children: [
+                        _prValue('Nomor PR', 'Otomatis setelah Submit'),
+                        const SizedBox(height: 12),
                         Padding(
                           padding: const EdgeInsets.only(bottom: 12),
                           child: InkWell(
@@ -502,21 +496,14 @@ class _PrCreateTabState extends State<PrCreateTab>
                         const SizedBox(width: 8),
                         Expanded(
                           child: _prButton(
-                            _draftLines.isEmpty
-                                ? 'Detail List'
-                                : 'Detail List (${_draftLines.length})',
-                            _saving ? null : _openDetailList,
-                            color: _prAccent,
+                            'Batal',
+                            _saving || _companyLoading
+                                ? null
+                                : () => setState(() => _editing = false),
+                            color: Colors.grey.shade600,
                           ),
                         ),
                       ],
-                    ),
-                    _prButton(
-                      'Batal',
-                      _saving || _companyLoading
-                          ? null
-                          : () => setState(() => _editing = false),
-                      color: Colors.grey.shade600,
                     ),
                   ],
                 ),

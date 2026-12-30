@@ -97,14 +97,14 @@ class _MyHomePageState extends State<MyHomePage> {
     super.initState();
     print('🔍 DEBUG: MyHomePage initState called');//
 
-    // Delay sedikit untuk memastikan context siap
-    Future.delayed(Duration(milliseconds: 100), () {//
-      _requestPermissions();
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted) return;
+      unawaited(_checkLoginStatus());
+      unawaited(_initializeNotifications());
     });
   }
 
-  // ⭐ REQUEST PERMISSIONS DULU
-  void _requestPermissions() async {
+  Future<void> _initializeNotifications() async {
     print('🔍 DEBUG: Requesting permissions...');
 
     try {
@@ -120,29 +120,21 @@ class _MyHomePageState extends State<MyHomePage> {
       print('🔍 DEBUG: Overlay Permission: $overlayPermission');
       await FcmAduanService.instance
           .initialize(navigatorKey: appNavigatorKey)
-          .timeout(
-            const Duration(seconds: 8),
-            onTimeout: () => print('⚠️ WARNING: FCM initialize timeout'),
-          );
-
-      // Jangan blokir splash loading oleh sinkronisasi token.
-      unawaited(FcmAduanService.instance.syncTokenIfPossible());
-
-      // Lanjutkan ke login check secepat mungkin
-      _checkLoginStatus();
+          .timeout(const Duration(seconds: 8));
+      await FcmAduanService.instance.syncTokenIfPossible();
     } catch (e) {
-      print('❌ ERROR: Exception in _requestPermissions: $e');
-      // Tetap lanjutkan meskipun permission error
-      _checkLoginStatus();
+      debugPrint('Inisialisasi notifikasi startup gagal: ${e.runtimeType}');
     }
   }
 
   // ⭐ CHECK LOGIN STATUS
-  void _checkLoginStatus() async {
+  Future<void> _checkLoginStatus() async {
     print('🔍 DEBUG: Checking login status...');
 
     try {
-      SharedPreferences prefs = await SharedPreferences.getInstance();
+      final prefs =
+          await SharedPreferences.getInstance().timeout(const Duration(seconds: 5));
+      if (!mounted) return;
       GlobalData.frmDrvId = prefs.getString('drvid') ?? '';
       GlobalData.loginname = prefs.getString('loginname') ?? '';
 
@@ -160,7 +152,7 @@ class _MyHomePageState extends State<MyHomePage> {
       }
     } catch (e) {
       print('❌ ERROR: Exception in _checkLoginStatus: $e');
-      _navigateToLogin();
+      if (mounted) _navigateToLogin();
     }
   }
 
